@@ -10,7 +10,9 @@
     "locales": {
       "en": "./locales/en.json",
       "tr": "./locales/tr.json",
-      "nl": "./locales/nl.json"
+      "nl": "./locales/nl.json",
+      "de": "./locales/de.json",
+      "ja": "./locales/ja.json"
     },
     "ios": {
       "bundleIdentifier": "com.alu.neocaridina",
@@ -25,7 +27,9 @@
         "CFBundleLocalizations": [
           "en",
           "tr",
-          "nl"
+          "nl",
+          "de",
+          "ja"
         ],
         "UISupportedInterfaceOrientations": [
           "UIInterfaceOrientationPortrait"

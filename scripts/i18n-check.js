@@ -20,10 +20,11 @@ let problems = 0;
 const report = (m) => { problems++; console.log(m); };
 const holders = (s) => (typeof s === 'string' ? (s.match(/\{\w+(?::\w+)?\}/g) || []).map((h) => h.replace(/:\w+\}/, '}')).sort().join(',') : '(fn)');
 
-const all = new Set([...Object.keys(D.tr), ...Object.keys(D.en), ...Object.keys(D.nl)].map((k) => k.replace(/_one$/, '')));
+const LS = ['en', 'tr', 'nl', 'de', 'ja'];
+const all = new Set(LS.flatMap((l) => Object.keys(D[l] || {})).map((k) => k.replace(/_one$/, '')));
 for (const k of all) {
-  for (const l of ['tr', 'en', 'nl']) if (D[l][k] == null) report(`eksik [${l}] ${k}`);
-  const h = ['tr', 'en', 'nl'].filter((l) => D[l][k] != null).map((l) => [l, holders(D[l][k])]);
+  for (const l of LS) if (D[l][k] == null) report(`eksik [${l}] ${k}`);
+  const h = LS.filter((l) => D[l][k] != null).map((l) => [l, holders(D[l][k])]);
   if (new Set(h.map((x) => x[1])).size > 1) report(`yer tutucu farkı ${k}: ${h.map((x) => x.join('=')).join(' ')}`);
 }
 
