@@ -13,8 +13,9 @@ function renderHow(){const [i,k]=HOW[howPage];
   $('tPage').textContent=`${howPage+1}/${HOW.length}`;
   document.querySelector('#title [data-t="prev"]').disabled=howPage===0;
   $('tNextL').textContent=t(howPage===HOW.length-1?'title.done':'title.next');$('tHowBody').scrollTop=0;}
+const APP_VER=typeof window.__ncVer==='string'?window.__ncVer:'1.0.0';
 function showTitle(){save();titleOn=true;closePop&&closePop();selId=null;if(typeof renderSel==='function')renderSel();
-  I18N.apply($('title'));titleSave();$('tFoot').textContent=t('title.foot',{v:'1.0.0'});
+  I18N.apply($('title'));titleSave();$('tFoot').textContent=t('title.foot',{v:APP_VER});
   document.body.classList.add('titleOn');const el=$('title');el.classList.remove('out');el.hidden=false;titlePanel('tMain');}
 function hideTitle(then){const el=$('title');el.classList.add('out');titleOn=false;document.body.classList.remove('titleOn');
   setTimeout(()=>{el.hidden=true;el.classList.remove('out');if(then)then();},280);
@@ -33,4 +34,4 @@ $('title').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(
     case 'opts':openModal('settings');break;
     case 'back':titlePanel('tMain');break;}});
 // Dil değişince menü metinleri de yenilensin.
-if(typeof relocalize==='function'){const rl=relocalize;relocalize=function(){rl.apply(this,arguments);if(titleOn){I18N.apply($('title'));titleSave();$('tFoot').textContent=t('title.foot',{v:'1.0.0'});if(!$('tHow').hidden)renderHow();}};window.relocalize=relocalize;}
+if(typeof relocalize==='function'){const rl=relocalize;relocalize=function(){rl.apply(this,arguments);if(titleOn){I18N.apply($('title'));titleSave();$('tFoot').textContent=t('title.foot',{v:APP_VER});if(!$('tHow').hidden)renderHow();}};window.relocalize=relocalize;}

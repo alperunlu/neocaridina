@@ -538,7 +538,8 @@ const A={
     else if(slot==='light'){item=LIGHTS[type];if(tk.eq.light===type)return er(tt('act.lightOn'));old=tk.eq.light&&LIGHTS[tk.eq.light];}
     else{item=GEAR[slot];if(tk.gear[slot])return er(tt('act.gearOn'));}
     const refund=old?r2(old.price*0.5):0,cost=r2(item.price-refund);
-    if(!spend(S,cost))return er(tt('act.noMoney'));if(cost<0){S.money=r2(S.money-cost);S.stats.earned-=cost;}
+    if(cost>0){if(!spend(S,cost))return er(tt('act.noMoney'));}
+    else if(cost<0){S.money=r2(S.money-cost);}
     if(slot==='filter'){const had=!!tk.eq.filter;tk.eq.filter=type;tk.flow=1;if(had){tk.A*=0.45;tk.N*=0.45;}}
     else if(slot==='light')tk.eq.light=type;else tk.gear[slot]=true;
     return ok(tt('act.fitted',{item:item.n,tank:tk.name})+(refund?tt('act.oldSold',{money:eur(refund)}):''));},
@@ -546,7 +547,7 @@ const A={
     if(slot==='filter')item=tk.eq.filter&&FILTERS[tk.eq.filter];else if(slot==='light')item=tk.eq.light&&LIGHTS[tk.eq.light];else item=tk.gear[slot]&&GEAR[slot];
     if(!item)return er(tt('act.notFitted'));
     if(slot==='filter')tk.eq.filter=null;else if(slot==='light')tk.eq.light=null;else delete tk.gear[slot];
-    const v=r2(item.price*0.5);S.money=r2(S.money+v);S.stats.earned+=v;
+    const v=r2(item.price*0.5);S.money=r2(S.money+v);
     return ok(tt('act.eqSold',{item:item.n,money:eur(v)})+(slot==='filter'&&tk.shrimp.length?tt('act.noFilterWarn'):''));},
   buyPlant(S,tk,k){const P=PLANTS[k];if(tk.plants[k]>P.cap*tk.vol/20*0.85)return er(tt('act.plantFull'));
     if(!spend(S,P.price))return er(tt('act.noMoney'));tk.plants[k]+=1;if(tk.plan===0&&R()<0.07)tk.plan=0.5;return ok(tt('act.added',{item:P.n}));},
@@ -567,9 +568,9 @@ const A={
     const t=newTank(S,vol);S.tanks.push(t);return ok(tt('act.tankBuilt',{vol,tank:t.name}));},
   sellTank(S,i){if(S.tanks.length<2)return er(tt('act.lastTank'));const tk=S.tanks[i];if(tk.shrimp.length)return er(tt('act.tankNotEmpty'));
     let v=TANKS[tk.vol].price;if(tk.eq.filter)v+=FILTERS[tk.eq.filter].price;if(tk.eq.light)v+=LIGHTS[tk.eq.light].price;for(const g in tk.gear)if(tk.gear[g])v+=GEAR[g].price;
-    v=r2(v*0.5);S.money=r2(S.money+v);S.stats.earned+=v;S.tanks.splice(i,1);S.tanks.forEach((t,j)=>t.name='Tank '+(j+1));S.cur=Math.min(S.cur,S.tanks.length-1);
+    v=r2(v*0.5);S.money=r2(S.money+v);S.tanks.splice(i,1);S.tanks.forEach((t,j)=>t.name='Tank '+(j+1));S.cur=Math.min(S.cur,S.tanks.length-1);
     const r=ok(tt('act.tankSold',{money:eur(v)}));r.undo={tank:tk,i,v};return r;},
-  unsellTank(S,u){if(!u||!u.tank||S.money+1e-9<u.v)return er(tt('act.undoFail'));S.money=r2(S.money-u.v);S.stats.earned-=u.v;
+  unsellTank(S,u){if(!u||!u.tank||S.money+1e-9<u.v)return er(tt('act.undoFail'));S.money=r2(S.money-u.v);
     S.tanks.splice(Math.min(u.i,S.tanks.length),0,u.tank);S.tanks.forEach((t,j)=>t.name='Tank '+(j+1));return ok(tt('act.tankBack'));},
   buyUp(S,k){const u=UPG[k];if(!u)return er('');if(S.up[k])return er(tt('act.upOwned'));
     if(!spend(S,u.price))return er(tt('act.noMoney'));S.up[k]=1;return ok(tt('act.upBuilt',{item:u.n}));},

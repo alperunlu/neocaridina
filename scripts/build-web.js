@@ -23,10 +23,13 @@ const dictDir = path.join(src, 'i18n');
 const dicts = fs.existsSync(dictDir) ? fs.readdirSync(dictDir).filter((f) => f.endsWith('.js')).sort().map((f) => read(path.join(dictDir, f))).join('\n') : '';
 const i18n = read(path.join(src, 'i18n.js')) + '\n' + dicts;
 
+const appVer = JSON.parse(read(path.join(root, 'app.json'))).expo.version || '1.0.0';
+
 const html = [
   read(path.join(src, 'head.html')),
   `<style>${fontCss}</style>\n<style>\n${read(path.join(src, 'styles.css'))}</style>\n</head>\n<body>\n`,
   read(path.join(src, 'body.html')),
+  `\n<script>window.__ncVer=${JSON.stringify(appVer)};</script>\n`,
   `\n<script>${inlineJs(read(path.join(vendor, 'three.min.js')))}</script>\n`,
   `\n<script id="i18n">\n${inlineJs(i18n)}</script>\n`,
   `\n<script id="sim">\n${inlineJs(read(path.join(src, 'sim.js')))}</script>\n`,

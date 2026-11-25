@@ -373,9 +373,9 @@ h3:first-child{margin-top:4px}
    split-view iPads) get it too. Keep this block last: it overrides the
    base rules above (this ordering is what fixes the .cats wrap bug).
    ===================================================================== */
-#hud,#dock{display:none!important}
-#hudM,#nav{display:flex}
 @media (max-width:819px),(max-height:560px){
+  #hud,#dock{display:none!important}
+  #hudM,#nav{display:flex}
   #pop{width:100%;min-width:0;max-width:min(520px,100%);border-radius:20px}
   #hint{font-size:12.5px}
   #selCard{left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);width:auto;margin:0 auto;max-width:420px}
