@@ -57,6 +57,7 @@ function tankProxy(tk,i){const[W,D,H]=SIM.TANKS[tk.vol].dims,g=new THREE.Group()
   const dec=tk.decor||{};if(dec.spider){const w=rmMat('wood',()=>new THREE.MeshStandardMaterial({color:lc(0x6b4a2c),roughness:0.9}));
     for(let k=0;k<4;k++){const br=add(new THREE.CylinderGeometry(0.35,0.6,9+rnd()*6,5),w,(rnd()-0.5)*8,8,(rnd()-0.5)*6);br.rotation.z=(rnd()-0.5)*1.4;br.rotation.x=(rnd()-0.5)*0.6;}}
   if(dec.tubes){const c=rmMat('tube',()=>new THREE.MeshStandardMaterial({color:lc(0xb5673d),roughness:0.8}));for(let k=0;k<3;k++){const t=add(new THREE.CylinderGeometry(0.9,0.9,4,8,1,true),c,W*0.22+k*2.1,4.2,D*0.12);t.rotation.z=Math.PI/2;}}
+  if(dec.dragon){const d=rmMat('dragon',()=>new THREE.MeshStandardMaterial({color:lc(0xb87038),roughness:0.95,flatShading:true}));for(let k=0;k<3;k++)add(new THREE.DodecahedronGeometry(1.6+k*0.3,0),d,-W*0.24+k*2.2,4.4,D*0.1);}
   // filtre ve lamba
   if(tk.eq.filter){const fm=rmMat('sponge',()=>new THREE.MeshStandardMaterial({color:lc(0x2a2e30),roughness:1}));const fh=Math.max(6,Math.min(H-4,wl>3?wl-2:H*0.6));
     add(new THREE.CylinderGeometry(2,2,fh,10),fm,W/2-3.4,3.2+fh/2,-D/2+3.4);add(new THREE.CylinderGeometry(0.4,0.4,H-fh-2,6),rim,W/2-3.4,3.2+fh+(H-fh-2)/2,-D/2+3.4);}

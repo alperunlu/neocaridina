@@ -568,5 +568,14 @@ b,strong{font-weight:700}
 
 /* günlükte iyi haberler (yavru, yumurta) yeşil ve küçük bir yumurta simgesiyle */
 .log li.joy{color:#2f5a20;font-weight:700}.log li.joy .ic{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+/* Zen / Makro fotoğraf modu */
+body.zenOn #hud,body.zenOn #hudM,body.zenOn #dockWrap,body.zenOn #selCard{opacity:0;pointer-events:none;transition:opacity .22s ease}
+#zenBar{position:fixed;left:50%;bottom:calc(var(--sb) + 16px);transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:8px;
+  background:rgba(247,243,234,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid var(--line);border-radius:999px;
+  padding:6px 8px 6px 14px;box-shadow:var(--sh);max-width:calc(100% - 24px)}
+#zenBar[hidden]{display:none}
+#zenCap{font:700 13px/1.2 var(--disp);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+#zenBar .btn{display:inline-flex;align-items:center;gap:5px}
+#zenBar .btn .ic{width:17px;height:17px}
 /* Zilla Slab rakamları varsayılan olarak eski stil; sayılar düz hizalı olsun */
 body,h1,h2,h3,h4,b{font-variant-numeric:lining-nums}

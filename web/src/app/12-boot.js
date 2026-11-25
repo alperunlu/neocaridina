@@ -1,6 +1,6 @@
 /* ================= keyboard ================= */
 addEventListener('keydown',e=>{if(e.target&&/input|textarea|select/i.test(e.target.tagName))return;
-  if(e.key==='Escape'){if(ui.pop)closePop();else if(ui.modal)closeModal();else if(selId){selId=null;renderSel();}else{ui.tool='look';renderDock();}return;}
+  if(e.key==='Escape'){if(typeof zenOn!=='undefined'&&zenOn){camZen(false);return;}if(ui.pop)closePop();else if(ui.modal)closeModal();else if(selId){selId=null;renderSel();}else{ui.tool='look';renderDock();}return;}
   if(e.key===' '){e.preventDefault();speed=speed?0:(S.speed||1);if(speed)S.speed=speed;renderHUD();return;}
   if(/^[0-9]$/.test(e.key)){const i=(+e.key+9)%10;if(HOTKEYS[i])useTool(HOTKEYS[i]);}});
 

@@ -29,7 +29,7 @@ const TOOLS=[
 ];
 for(const o of TOOLS)Object.defineProperty(o,'n',{get(){return plain(t('tool.'+this.id));},enumerable:true});
 // Dock dışı ama useTool ile çağrılabilen eylemler (bakım menüsü, bağlam penceresi, kamera düğmeleri)
-const XTOOLS={autofeed:{id:'autofeed',inv:'food'},values:{id:'values'},side:{id:'side'},topv:{id:'topv'},under:{id:'under'},room:{id:'room'}};
+const XTOOLS={autofeed:{id:'autofeed',inv:'food'},values:{id:'values'},side:{id:'side'},topv:{id:'topv'},under:{id:'under'},room:{id:'room'},zen:{id:'zen'}};
 const HOTKEYS=['look','food','powder','leaf','test','wc','top','glass','rinse','trim'];
 function buildDock(){$('dock').innerHTML=TOOLS.map(o=>{if(!o)return '<span class="dsep"></span>';const hk=HOTKEYS.indexOf(o.id);
   return `<button class="tool" data-t="${o.id}" title="${esc(o.n)}" aria-pressed="false">${hk>=0?`<span class="k" aria-hidden="true">${(hk+1)%10}</span>`:''}${ic(o.i)}${esc(t('tool.'+o.id))}${o.inv?`<span class="n" data-n="${o.inv}"></span>`:''}</button>`;}).join('');}
@@ -77,6 +77,7 @@ function useTool(id){const tl=TOOLS.find(x=>x&&x.id===id)||XTOOLS[id];if(!tl)ret
     case 'topv':camPreset(0.42,0);return;
     case 'under':camUnder();return;
     case 'room':camRoom();return;
+    case 'zen':camZen();return;
   }
   closePop();afterAct();renderDock();}
 function togglePop(id){if(ui.pop===id){closePop();return;}ui.pop=id;selId=null;renderSel();renderPop();renderDock();}

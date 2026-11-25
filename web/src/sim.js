@@ -52,7 +52,9 @@ const SUBS={
 // Dekor: saklanma (yavrular, deri değiştirme), biyofilm, tanen.
 const DECOR={
   tubes:{price:4,cover:0.2,molt:0.3},
-  spider:{price:8,cover:0.08,bio:0.35,tan:0.0002}
+  spider:{price:8,cover:0.08,bio:0.35,tan:0.0002},
+  dragon:{price:10,cover:0.14,bio:0.25},
+  dish:{price:6,waste:0.45}
 };
 const BGS={deep:{price:0},black:{price:4},green:{price:6},stone:{price:8}};
 const decSum=(tk,f)=>{let v=0;for(const k in tk.decor||{})if(tk.decor[k]&&DECOR[k])v+=DECOR[k][f]||0;return v;};
@@ -205,7 +207,7 @@ function migrate(s){
   d(s,'haptics',true);
   // Taban, dekor ve arka plan (eski kayıtlarda tank zaten kurulu: çakıl ya da toprak).
   for(const tk of s.tanks){if(tk.sub===undefined){tk.sub=tk.soil>0.02?'soil':'gravel';tk.subLeft=tk.soil>0.02?tk.soil:1;tk.subAge=tk.soilAge||0;}delete tk.soil;delete tk.soilAge;
-    if(tk.sub&&!SUBS[tk.sub]){tk.sub='gravel';tk.subLeft=1;}d(tk,'subAge',0);d(tk,'subLeft',1);d(tk,'decor',{});if(tk.decor.dragon)delete tk.decor.dragon;d(tk,'bg','deep');}
+    if(tk.sub&&!SUBS[tk.sub]){tk.sub='gravel';tk.subLeft=1;}d(tk,'subAge',0);d(tk,'subLeft',1);d(tk,'decor',{});d(tk,'bg','deep');}
   for(const tk of s.tanks){d(tk,'waste',0);d(tk,'wi',0);d(tk,'fload',0);d(tk,'warnAt',-999);d(tk,'fwarnAt',-999);d(tk,'alertT',-999);d(tk,'zoomT',-999);d(tk,'deaths',{});
     if(tk.cyc==null)tk.cyc=tk.A>0.12&&tk.N>0.3;if(!tk.cyc&&tk.level>0.5&&tk.A>0.08&&tk.N>0.2)tk.cyc=true;if(!Array.isArray(tk.shrimp))tk.shrimp=[];if(!Array.isArray(tk.leaves))tk.leaves=[];if(!Array.isArray(tk.molts))tk.molts=[];
     for(const sh of tk.shrimp){if(sh.sad==null)sh.sad=0;if(was<2&&sh.bought==null&&!sh.pa&&!sh.gen)sh.bought=true;
@@ -313,8 +315,9 @@ function tankHour(S,tk,h,room,power){
   if(got<need){const c=12*sc,x=Math.min(tk.algae*c,(need-got)*0.6);tk.algae-=x/c;got+=x;}
   tk.sat=clamp(tk.sat+((need>0?got/need:1)-tk.sat)*0.03,0,1);
   // decay and nitrogen
-  const dec=tk.food*0.035+tk.powder*0.05;tk.food-=tk.food*0.035;tk.powder-=tk.powder*0.05;tk.waste+=dec;
-  tk.det+=dec*0.5+load*0.004;const minz=tk.det*0.004;tk.det-=minz;
+  const wMul=1-Math.min(0.6,decSum(tk,'waste'));
+  const dec=tk.food*0.035+tk.powder*0.05;tk.food-=tk.food*0.035;tk.powder-=tk.powder*0.05;tk.waste+=dec*wMul;
+  tk.det+=dec*0.5*wMul+load*0.004;const minz=tk.det*0.004;tk.det-=minz;
   // Toprak taban: ilk haftalarda amonyak salar (yarı ömür ~10 gün), sonra yavaşça tükenir (~5 ay).
   let leach=0;if(SB){tk.subAge=(tk.subAge||0)+1;if(SB.leach&&left>0)leach=SB.leach*sc*Math.exp(-tk.subAge/(24*SB.half));if(SB.life)tk.subLeft=Math.max(0,left-1/(24*SB.life));}
   const prod=load*0.006+dec*0.035+minz*0.15+leach;
@@ -399,7 +402,7 @@ function tankHour(S,tk,h,room,power){
         if(S.t-(tk.berT||-999)>72){tk.berT=S.t;log(S,'log.berried',{tank:tk.name,ti:S.tanks.indexOf(tk)},'joy');}}}
   }
   // autofeeder
-  if(h===10&&power&&tk.gear.feeder&&tk.shrimp.length){const n=recFood(tk);if(n>0&&S.inv.food>=n){S.inv.food-=n;tk.food+=20*n;tk.foodSpot=[(R()-0.5)*0.6,(R()-0.5)*0.4];}}
+  if(h===10&&power&&tk.gear.feeder&&tk.shrimp.length){const n=recFood(tk);if(n>0&&S.inv.food>=n){S.inv.food-=n;tk.food+=20*n;tk.foodSpot=tk.decor&&tk.decor.dish?[0.16,0.22]:[(R()-0.5)*0.6,(R()-0.5)*0.4];}}
 }
 
 // Önerilen günlük yem (porsiyon): koloninin bir günlük ihtiyacı; dipte yem varken 0.
@@ -496,7 +499,7 @@ function mixWater(tk,f,w,T){
 }
 const A={
   feed(S,tk,k){if(tk.level<0.05)return er(tt('act.noWater'));if(S.inv[k]<1)return er(tt('act.outOf',{item:CONS[k].n}));S.inv[k]--;if(S.flags)S.flags.fed=1;
-    if(k==='food')tk.food+=20;else tk.powder+=20;tk.foodSpot=[(R()-0.5)*0.6,(R()-0.5)*0.4];
+    if(k==='food')tk.food+=20;else tk.powder+=20;tk.foodSpot=k==='food'&&tk.decor&&tk.decor.dish?[0.16,0.22]:[(R()-0.5)*0.6,(R()-0.5)*0.4];
     return ok(tt(k==='food'?'act.fed':'act.fedPowder'));},
   wc(S,tk,pct,src){if(tk.level<0.05)return er(tt('act.noWater'));
     const f=1-(1-pct)*tk.level;let w,name;

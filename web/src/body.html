@@ -7,7 +7,7 @@
     </div>
     <div class="row">
       <div class="pill" id="tankPill"><button id="tPrev" data-i18n-aria="hud.prevTank" aria-label="Previous tank"></button><span id="tankName"></span><button id="tNext" data-i18n-aria="hud.nextTank" aria-label="Next tank"></button></div>
-      <div class="pill camPill" role="group" data-i18n-aria="hud.camera" aria-label="Camera"><button data-cam="side" data-i18n-aria="hud.camSide" data-i18n-title="hud.camSide" aria-label="Side view" title="Side view"></button><button data-cam="topv" data-i18n-aria="hud.camTop" data-i18n-title="hud.camTop" aria-label="Top view" title="Top view"></button><button data-cam="under" data-i18n-aria="hud.camUnder" data-i18n-title="hud.camUnder" aria-label="Underwater" title="Underwater"></button><button data-cam="room" data-i18n-aria="hud.camRoom" data-i18n-title="hud.camRoom" aria-label="Room" title="Room"></button></div>
+      <div class="pill camPill" role="group" data-i18n-aria="hud.camera" aria-label="Camera"><button data-cam="side" data-i18n-aria="hud.camSide" data-i18n-title="hud.camSide" aria-label="Side view" title="Side view"></button><button data-cam="topv" data-i18n-aria="hud.camTop" data-i18n-title="hud.camTop" aria-label="Top view" title="Top view"></button><button data-cam="under" data-i18n-aria="hud.camUnder" data-i18n-title="hud.camUnder" aria-label="Underwater" title="Underwater"></button><button data-cam="room" data-i18n-aria="hud.camRoom" data-i18n-title="hud.camRoom" aria-label="Room" title="Room"></button><button data-cam="zen" data-i18n-aria="hud.camZen" data-i18n-title="hud.camZen" aria-label="Zen / Photo" title="Zen / Photo"></button></div>
       
     </div>
   </div>
@@ -29,11 +29,12 @@
     <div class="pill sm mTank"><button class="jPrev" data-i18n-aria="hud.prevTank" aria-label="Previous tank"></button><span class="jTank"></span><button class="jNext" data-i18n-aria="hud.nextTank" aria-label="Next tank"></button></div>
     
     <button class="pauseChip" hidden data-i18n-aria="hud.pausedAria" aria-label="Game paused, tap to resume"><i aria-hidden="true"></i><span data-i18n="hud.paused">Paused</span></button>
-    <div class="pill sm camPill" role="group" data-i18n-aria="hud.camera" aria-label="Camera"><button data-cam="side" data-i18n-aria="hud.camSide" aria-label="Side view"></button><button data-cam="topv" data-i18n-aria="hud.camTop" aria-label="Top view"></button><button data-cam="under" data-i18n-aria="hud.camUnder" data-i18n-title="hud.camUnder" aria-label="Underwater" title="Underwater"></button><button data-cam="room" data-i18n-aria="hud.camRoom" data-i18n-title="hud.camRoom" aria-label="Room" title="Room"></button></div>
+    <div class="pill sm camPill" role="group" data-i18n-aria="hud.camera" aria-label="Camera"><button data-cam="side" data-i18n-aria="hud.camSide" aria-label="Side view"></button><button data-cam="topv" data-i18n-aria="hud.camTop" aria-label="Top view"></button><button data-cam="under" data-i18n-aria="hud.camUnder" data-i18n-title="hud.camUnder" aria-label="Underwater" title="Underwater"></button><button data-cam="room" data-i18n-aria="hud.camRoom" data-i18n-title="hud.camRoom" aria-label="Room" title="Room"></button><button data-cam="zen" data-i18n-aria="hud.camZen" data-i18n-title="hud.camZen" aria-label="Zen / Photo" title="Zen / Photo"></button></div>
   </div>
 </div>
 <div id="toasts" aria-live="polite"></div>
 <div id="selCard" hidden role="region" data-i18n-aria="card.region" aria-label="Selected shrimp"></div>
+<div id="zenBar" hidden role="toolbar" data-i18n-aria="zen.bar" aria-label="Photo mode"><span id="zenCap"></span><button class="btn sm" id="zenSnap"></button><button class="btn ghost sm" id="zenExit"></button></div>
 <div id="dockWrap">
   <div id="pop" hidden></div>
   <div id="hint"></div>

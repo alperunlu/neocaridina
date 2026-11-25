@@ -62,6 +62,8 @@ function thumbModel(key){
     const cg=top.geometry,n=cg.attributes.position.count,cl=[];for(let i=0;i<n;i++)cl.push(1,1,1);cg.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.add(top);g.rotation.x=0.25;}
   else if(k==='dec'){if(a==='dragon'){for(let i=0;i<3;i++){const r=1.6+i*0.5;const gg=rockGeo(r,rng(30+i));gg.scale(1,1.3,0.8);put(g,gg,decMat('dragon'),[-2.6+i*2.6,r*0.6,0]);}}
     else if(a==='tubes'){for(const[ox,oy]of[[-1.1,0],[1.1,0],[0,1.8]])put(g,new THREE.CylinderGeometry(0.9,0.9,4.2,16,1,true),decMat('tube'),[ox,0.9+oy,0],[0,0.5,Math.PI/2]);}
+    else if(a==='dish'){put(g,new THREE.CylinderGeometry(3.8,3.1,1.2,28,1,true),TM.glass,[0,0.65,0]);put(g,new THREE.CylinderGeometry(3.1,3.1,0.16,28),TM.glass,[0,0.1,0]);
+      for(let i=0;i<7;i++){const an=i*2.3,r=0.4+(i%3)*0.65;put(g,CYL(0.24,0.24,0.9,6),M.pellet,[Math.cos(an)*r,0.38,Math.sin(an)*r],[Math.PI/2,an,0]);}}
     else{for(let b=0;b<6;b++){const an=-1.2+b*0.48;const cv=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(Math.sin(an)*2.5,Math.cos(an)*2.4,0.3),new THREE.Vector3(Math.sin(an)*5,Math.cos(an)*4.6,(b%2-0.5))]);put(g,taperTube(cv,10,0.32,6,t=>1-0.8*t,0.05),decMat('spider'),[0,0,0]);}}}
   else if(k==='bg'){const pm=new THREE.MeshBasicMaterial({map:bgTex(a),toneMapped:false});put(g,new THREE.PlaneGeometry(13,9),pm,[0,4.5,0]);put(g,BOX(13.4,0.5,0.6),TM.dark,[0,0,0.2]);}
   else if(k==='soil'){put(g,CYL(5,5.4,2.6,28),TM.soil,[0,1.3,0]);for(let i=0;i<46;i++){const t=rnd()*6.283,r=Math.sqrt(rnd())*4.6;put(g,SPH(0.32+rnd()*0.3),rnd()<0.5?TM.silver:TM.plastic,[Math.cos(t)*r,2.75+rnd()*0.15,Math.sin(t)*r],null,[1,0.6,1]);}}

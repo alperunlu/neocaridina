@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View, StyleSheet } from 'react-native';
+import { AppState, Share, View, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -121,6 +121,11 @@ export default function App() {
         if (f) f().catch(() => {});
         break;
       }
+      case 'share':
+        if (typeof m.dataUrl === 'string') {
+          Share.share({ url: m.dataUrl, message: typeof m.caption === 'string' ? m.caption : 'Neocaridina' }).catch(() => {});
+        }
+        break;
       default:
     }
   };

@@ -32,12 +32,15 @@ function renderSel(){const card=$('selCard');const tk=T();const s=selId&&tk.shri
   <span>${t('card.health')}</span><b class="s${s.health>70?0:s.health>40?1:2}">${t('hud.pct',{p:Math.round(s.health)})}</b><span>${t('card.value')}</span><b>${st==='baby'?t('card.noSale'):SIM.eur(p)}</b></div>
   ${s.ber?`<p style="margin:0 0 8px">${t('card.berried',{n:Math.max(0,Math.ceil(21-s.bt))})}</p>`:(s.sad&&s.sex==='F'?`<p style="margin:0 0 8px">${t('card.saddled')}</p>`:'')}
   <div class="row">${s.dna?`<span class="tg ${car?'warn':''}">${t('card.genes',{c:s.c.join('/'),p:s.p.join('/')})}${car?' · '+t('shrimp.carrier'):''}</span>`:`<button class="btn ghost sm" data-c="dna">${t('card.dna',{price:'€2'})}</button>`}
+  <button class="btn ghost sm" data-c="follow">${t('card.follow')}</button>
   ${st!=='baby'?`<button class="btn sm" data-c="sell">${t('card.sell',{price:SIM.eur(p)})}</button>`:''}</div>`;
-  // Yalnızca içerik değişince yeniden çiz: basılı durum, odak ve küçük resim korunur.
+  // Only re-render when content changes so active press state, focus and thumbnails stay intact.
   if(html!==selHTML){selHTML=html;card.innerHTML=html;fillThumbs(card);}}
 $('selCard').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const tk=T();const s=tk.shrimp.find(x=>x.id===selId);
-  if(b.dataset.c==='x')selId=null;else if(s&&b.dataset.c==='dna')res(SIM.act.dna(S,s));else if(s&&b.dataset.c==='sell'){if(typeof sellShrimp==='function')sellShrimp([s.id]);else res(SIM.act.sell(S,tk,[s.id]),true);selId=null;}
+  if(b.dataset.c==='x')selId=null;else if(s&&b.dataset.c==='follow'){sfx.tap();camFollow(s.id);return;}else if(s&&b.dataset.c==='dna')res(SIM.act.dna(S,s));else if(s&&b.dataset.c==='sell'){if(typeof sellShrimp==='function')sellShrimp([s.id]);else res(SIM.act.sell(S,tk,[s.id]),true);selId=null;}
   renderSel();renderHUD();save();});
+if($('zenSnap'))$('zenSnap').addEventListener('click',()=>capturePhoto());
+if($('zenExit'))$('zenExit').addEventListener('click',()=>{sfx.tap();camZen(false);});
 
 
 /* ================= native feel, modal chrome, a11y ================= */

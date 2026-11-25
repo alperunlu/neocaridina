@@ -30,7 +30,7 @@ function vShop(){
       const tags=(st[k]||[]).map(tg);if(on&&B.life)tags.push(t('shop.soilLeft',{p:fmt.pct(tk.subLeft||0)}));
       sc2.push(card({img:'sub:'+k,title:B.n,desc:B.d,tags,foot:`${money(p)}${buyBtn('buySub',`data-k="${k}"`,p,on?t('shop.change'):buy,on&&!(B.life&&tk.subLeft<0.5)?t('shop.set'):(tk.shrimp.length?t('shop.locked'):''))}`}));}
     h+=`<div class="grid">${sc2.join('')}</div><h3 class="shH">${t('shop.decH')}</h3>`;
-    const dt={tubes:[['moltSafe','good'],'hide'],spider:['biofilm','tannin']};
+    const dt={tubes:[['moltSafe','good'],'hide'],spider:['biofilm','tannin'],dragon:['hide','biofilm'],dish:[['lessWaste','good']]};
     const dc=[];for(const k in SIM.DECOR){const D=SIM.DECOR[k];dc.push(card({img:'dec:'+k,title:D.n,desc:D.d,tags:(dt[k]||[]).map(tg),foot:`${money(D.price)}${buyBtn('buyDec',`data-k="${k}"`,D.price,buy,tk.decor&&tk.decor[k]?t('shop.installed'):'')}`}));}
     h+=`<div class="grid">${dc.join('')}</div><h3 class="shH">${t('shop.bgH')}</h3>`;
     const bc=[];for(const k in SIM.BGS){const B=SIM.BGS[k],own=!B.price||(S.bgs&&S.bgs[k]),on=(tk.bg||'deep')===k;
