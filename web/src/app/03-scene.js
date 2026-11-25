@@ -31,7 +31,7 @@ vec3 ncTint(vec3 c){if(uTint<0.5)return c;vec3 ro=cameraPosition;vec3 d=vWPos-ro
 float ncCaus(vec2 q,float t){vec2 p=q*0.3-250.0;vec2 i=p;float c=1.0;for(int n=0;n<3;n++){float tt=t*0.5*(1.0-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));
  c+=1.0/length(vec2(p.x/(sin(i.x+tt)/0.005),p.y/(cos(i.y+tt)/0.005)));}c/=3.0;c=1.17-pow(c,1.4);return pow(abs(c),7.0);}
 `;
-const SHRIMP_V=`attribute float aPart;attribute float aS;attribute float aW;attribute vec4 iAnim;varying float vPart,vS,vRili,vSel;
+const SHRIMP_V=`attribute float aPart;attribute float aS;attribute float aW;attribute vec4 iAnim;varying float vPart,vS,vRili,vStripe,vMolt,vSel,vSad;varying vec2 vBN;
 float ncAng(){float wc=clamp((0.6-aS)/0.6,0.0,1.0);wc*=wc;float ph=uTime+iAnim.x;return (iAnim.z*1.1+iAnim.w*0.14*sin(ph*10.0)+0.035*sin(ph*1.7))*wc;}
 vec2 ncRot(vec2 q,float a){q-=vec2(-0.05,0.1);float c=cos(a),s=sin(a);return vec2(q.x*c-q.y*s,q.x*s+q.y*c)+vec2(-0.05,0.1);}
 `;
@@ -40,19 +40,25 @@ function patchMat(mat,o){o=o||{};const tint=o.tint!==false;const key='nc'+(tint?
   const amt=new V3().fromArray(o.sway||[0,0,0]);
   mat.onBeforeCompile=sh=>{for(const k in U)sh.uniforms[k]=U[k];sh.uniforms.uAmt={value:amt};
     let v=NC_HEAD+'uniform vec3 uAmt;\n'+(o.caus?'varying vec3 vWN;\n':'')+(o.shrimp?SHRIMP_V:'')+sh.vertexShader;
-    let f=NC_HEAD+(o.caus?'varying vec3 vWN;\n':'')+(o.shrimp?'varying float vPart,vS,vRili,vSel;\n':'')+NC_FRAGFN+sh.fragmentShader;
+    let f=NC_HEAD+(o.caus?'varying vec3 vWN;\n':'')+(o.shrimp?'varying float vPart,vS,vRili,vStripe,vMolt,vSel,vSad;varying vec2 vBN;\n':'')+NC_FRAGFN+sh.fragmentShader;
     if(o.shrimp){
-      v=v.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{float a=ncAng();objectNormal.xy=ncRot(objectNormal.xy+vec2(-0.05,0.1),a)-vec2(-0.05,0.1);}');
+      v=v.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{vBN=objectNormal.yz;float a=ncAng();objectNormal.xy=ncRot(objectNormal.xy+vec2(-0.05,0.1),a)-vec2(-0.05,0.1);}');
       v=v.replace('#include <begin_vertex>',`vec3 transformed=vec3(position);{float ph=uTime+iAnim.x;float act=iAnim.w;
-        vPart=aPart;vS=aS;vSel=step(1.5,iAnim.y);vRili=iAnim.y-2.0*vSel;
-        if(aPart>1.5&&aPart<2.5)transformed.x+=aW*0.13*sin(ph*(7.0+act*16.0)+aS*22.0)*(0.35+act);
+        vPart=aPart;vS=aS;float fl=floor(iAnim.y+0.5);
+        vSad=step(7.5,fl);fl-=vSad*8.0;vSel=step(3.5,fl);fl-=vSel*4.0;
+        vMolt=step(2.5,fl);vStripe=step(1.5,fl)*(1.0-vMolt);vRili=step(0.5,fl)*(1.0-step(1.5,fl));
+        if(aPart>1.5&&aPart<2.5)transformed.x+=aW*0.13*sin(ph*(7.0+act*16.0)+aS*22.0)*(0.35*(1.0-vMolt)+act);
         else if(aPart>2.5&&aPart<3.5)transformed.x+=aW*0.12*sin(ph*9.0+aS*30.0)*act;
-        else if(aPart>3.5&&aPart<4.5){float w2=aW*aW;transformed.y+=w2*0.22*sin(ph*1.9+position.z*2.0);transformed.z+=w2*0.28*sin(ph*1.3+sign(position.z)*1.7);}
+        else if(aPart>3.5&&aPart<4.5){float w2=aW*aW*(1.0-0.7*vMolt);transformed.y+=w2*0.22*sin(ph*1.9+position.z*2.0);transformed.z+=w2*0.28*sin(ph*1.3+sign(position.z)*1.7);}
         transformed.xy=ncRot(transformed.xy,ncAng());}`);
       f=f.replace('#include <color_fragment>',`#include <color_fragment>
         {float mid=vRili*smoothstep(0.24,0.31,vS)*(1.0-smoothstep(0.56,0.63,vS));vec3 clr=vec3(0.6,0.58,0.53);
         diffuseColor.rgb=mix(diffuseColor.rgb,clr,mid*0.92);
-        if(vPart>4.5)diffuseColor.rgb=vec3(0.004);else if(vPart>3.5)diffuseColor.rgb=mix(diffuseColor.rgb,clr,0.3);else if(vPart>1.5)diffuseColor.rgb=mix(diffuseColor.rgb,clr,0.18);}`);
+        float sad=vSad*(1.0-step(0.5,vPart))*smoothstep(0.54,0.61,vS)*(1.0-smoothstep(0.70,0.77,vS))*smoothstep(0.12,0.48,vBN.x);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.88,0.76,0.28),sad*0.62);
+        float stp=vStripe*step(vPart,1.5)*smoothstep(0.56,0.78,vBN.x)*(1.0-smoothstep(0.42,0.66,abs(vBN.y)))*smoothstep(0.02,0.08,vS)*(1.0-smoothstep(0.88,0.95,vS));
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(0.92,0.78,0.34),0.82)+vec3(0.08,0.06,0.02),stp);
+        if(vPart>4.5){if(vMolt<0.5)diffuseColor.rgb=vec3(0.004);}else if(vPart>3.5)diffuseColor.rgb=mix(diffuseColor.rgb,clr,0.3);else if(vPart>1.5)diffuseColor.rgb=mix(diffuseColor.rgb,clr,0.18);}`);
       f=f.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*0.07+vSel*vec3(0.35,0.28,0.1)*(0.55+0.45*sin(uTime*5.0));');
     }
     v=v.replace('#include <project_vertex>',`vec4 mvPosition=vec4(transformed,1.0);
@@ -508,19 +514,24 @@ function shrimpGeoView(n){const g=new THREE.BufferGeometry();for(const k of['pos
 const MAT_SHRIMP=patchMat(new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.36,metalness:0}),{shrimp:true});
 const eggParts=[];for(let i=0;i<18;i++){const e=new THREE.SphereGeometry(0.075,6,4);e.translate(-0.78+(i%9)*0.07,-0.08-(i%2)*0.05,(i<9?-1:1)*0.085);e.deleteAttribute('uv');eggParts.push(e);}
 const GEO_EGG=mergeGeos(eggParts);GEO_EGG.keep=true;
-const MAT_EGG=patchMat(new THREE.MeshStandardMaterial({color:lc(0xd9b43a),roughness:0.35,emissive:lc(0x3a2a00)}),{});
+const MAT_EGG=patchMat(new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.35,emissive:lc(0x281e06)}),{});
+const EGG_GOLD=lc(0xd9b43a),EGG_SNOW=lc(0xf5f3ec);
+const MAT_MOLT=patchMat(new THREE.MeshStandardMaterial({color:lc(0xf2efe8),roughness:0.28,transparent:true,opacity:0.38,depthWrite:false}),{shrimp:true});MAT_MOLT.keep=true;
 const MAT_EYE=M.black;
 const PALE=new THREE.Color(0xd8cfbd);const colCache={};
 function shrimpColor(s){const m=SIM.morphOf(s);const g=clamp(s.grade*(s.sex==='M'?0.72:1),0,1);const b=Math.round(g*6);const key=m+b;
-  if(colCache[key])return colCache[key];const c=PALE.clone().lerp(new THREE.Color(SIM.MORPH[m].hex),0.5+0.5*b/6).convertSRGBToLinear();return colCache[key]=c;}
+  if(colCache[key])return colCache[key];
+  const hex=(m==='kirmizi'&&b>=6)?'#b3121b':SIM.MORPH[m].hex;
+  const c=PALE.clone().lerp(new THREE.Color(hex),m==='beyaz'?0.65+0.35*b/6:0.5+0.5*b/6).convertSRGBToLinear();return colCache[key]=c;}
 /* a single-instance shrimp mesh for thumbnails (same geometry and material as the tank) */
 let TSH=null;
-function shrimpThumbMesh(col,rili){if(!TSH){TSH=new THREE.InstancedMesh(shrimpGeoView(1),MAT_SHRIMP,1);TSH.setMatrixAt(0,new THREE.Matrix4());TSH.setColorAt(0,new THREE.Color());TSH.frustumCulled=false;}
-  TSH.setColorAt(0,col);TSH.instanceColor.needsUpdate=true;const a=TSH.geometry.attributes.iAnim;a.setXYZW(0,0.6,rili?1:0,0.02,0);a.needsUpdate=true;return TSH;}
+function shrimpThumbMesh(col,pat){if(!TSH){TSH=new THREE.InstancedMesh(shrimpGeoView(1),MAT_SHRIMP,1);TSH.setMatrixAt(0,new THREE.Matrix4());TSH.setColorAt(0,new THREE.Color());TSH.frustumCulled=false;}
+  TSH.setColorAt(0,col);TSH.instanceColor.needsUpdate=true;const a=TSH.geometry.attributes.iAnim;a.setXYZW(0,0.6,pat===2||pat==='g'?2:pat?1:0,0.02,0);a.needsUpdate=true;return TSH;}
 
-const SCAP=160;
+const SCAP=160,MCAP=10;
 const shrimpI=new THREE.InstancedMesh(shrimpGeoView(SCAP),MAT_SHRIMP,SCAP);shrimpI.setColorAt(0,new THREE.Color());shrimpI.count=0;shrimpI.frustumCulled=false;shrimpG.add(shrimpI);
-const eggI=new THREE.InstancedMesh(GEO_EGG,MAT_EGG,SCAP);eggI.count=0;eggI.frustumCulled=false;shrimpG.add(eggI);
+const eggI=new THREE.InstancedMesh(GEO_EGG,MAT_EGG,SCAP);eggI.setColorAt(0,new THREE.Color());eggI.count=0;eggI.frustumCulled=false;shrimpG.add(eggI);
+const moltI=new THREE.InstancedMesh(shrimpGeoView(MCAP),MAT_MOLT,MCAP);moltI.setColorAt(0,new THREE.Color(1,1,1));moltI.count=0;moltI.frustumCulled=false;moltI.renderOrder=2;shrimpG.add(moltI);
 const blobI=new THREE.InstancedMesh((()=>{const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);return g;})(),MK.blob,SCAP+60);blobI.count=0;blobI.frustumCulled=false;blobI.renderOrder=1;shrimpG.add(blobI);
 const instIds=[];
 
@@ -533,9 +544,20 @@ function syncShrimp(tk){
     if(!b){let[x,z]=spawnPos();if(s.age<1&&s.pa){const mom=SH.get(s.pa[0]);if(mom){x=mom.x+(Math.random()-0.5)*2;z=mom.z+(Math.random()-0.5)*2;}}
       b={id:s.id,x,z,y:groundY(x,z),vx:0,vz:0,sp:0,hd:Math.random()*6.28,tx:x,tz:z,mode:'walk',tm:0,sy:0,ph:Math.random()*10,curl:0,act:0,pitch:0,dart:0};
       SH.set(s.id,b);newTarget(b,tk);}
-    b.col=shrimpColor(s);b.rili=SIM.isRili(s);b.ber=!!s.ber;b.sz=SIM.sizeOf(s)*1.6*(s.sex==='F'?1.08:0.95);}
+    b.col=shrimpColor(s);b.pat=SIM.isRili(s)?1:(SIM.isStripe&&SIM.isStripe(s))?2:0;b.sad=!!(s.sad&&!s.ber&&s.sex==='F'&&SIM.morphOf(s)!=='beyaz');b.ber=!!s.ber;b.snow=SIM.morphOf(s)==='beyaz';b.sz=SIM.sizeOf(s)*1.6*(s.sex==='F'?1.08:0.95);}
+  syncMolts(tk);
 }
-function clearShrimp(){SH.clear();shrimpI.count=eggI.count=0;}
+function syncMolts(tk){
+  const ms=tk.molts||[],n=Math.min(MCAP,ms.length),ma=moltI.geometry.attributes.iAnim.array;
+  for(let i=0;i<n;i++){const m=ms[i],r=rng(m.seed||i+1);
+    const x=(r()-0.5)*(G.W-5),z=(r()-0.5)*(G.D-5),hd=r()*6.28,side=r()<0.5?1:-1;
+    const fade=clamp(1-(m.age||0)/36,0.45,1),sz=(m.sz||0.8)*1.55*fade;
+    tmpO.position.set(x,groundY(x,z)+0.14*sz,z);tmpO.rotation.set(side*1.28,hd,(r()-0.5)*0.25);tmpO.scale.setScalar(sz);tmpO.updateMatrix();
+    moltI.setMatrixAt(i,tmpO.matrix);moltI.setColorAt(i,EGG_SNOW);
+    ma[i*4]=r()*6;ma[i*4+1]=3;ma[i*4+2]=0.42;ma[i*4+3]=0;}
+  moltI.count=n;if(n){moltI.instanceMatrix.needsUpdate=true;if(moltI.instanceColor)moltI.instanceColor.needsUpdate=true;moltI.geometry.attributes.iAnim.needsUpdate=true;}
+}
+function clearShrimp(){SH.clear();shrimpI.count=eggI.count=moltI.count=0;}
 function newTarget(b,tk){
   if(tk.food+tk.powder>2&&Math.random()<0.6){b.tx=tk.foodSpot[0]*G.W+(Math.random()-0.5)*3;b.tz=tk.foodSpot[1]*G.D+(Math.random()-0.5)*3;}
   else{const r=4+Math.random()*8,a=Math.random()*6.28;b.tx=b.x+Math.cos(a)*r;b.tz=b.z+Math.sin(a)*r;}
@@ -545,7 +567,7 @@ function angLerp(a,b,t){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 function angDiff(a,b){return((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;}
 const tmpO=new THREE.Object3D();
 function updateShrimp(dt,tk,time){
-  const stressy=tk.stress>1.2,wTop=G.wTop,ia=shrimpI.geometry.attributes.iAnim.array;let n=0,ne=0;instIds.length=0;
+  const stressy=tk.stress>1.2,zoomy=(S.t-(tk.zoomT||-999))<2,wTop=G.wTop,ia=shrimpI.geometry.attributes.iAnim.array;let n=0,ne=0;instIds.length=0;
   for(const[,b]of SH){const s=shrimpIndex.get(b.id);if(!s)continue;const z=b.sz;
     const gY=groundY(b.x,b.z)+0.4*z;b.tm-=dt;
     const dx=b.tx-b.x,dz=b.tz-b.z,dist=Math.hypot(dx,dz);let want=0,turn=4,actT=0,curlT=0.03,pitchT=0;
@@ -553,7 +575,8 @@ function updateShrimp(dt,tk,time){
     else if(b.mode==='walk'){if(dist<0.4){b.mode='graze';b.tm=1.5+Math.random()*4;}
       else{want=1.3*z*Math.min(1,dist/1.6);b.hd=angLerp(b.hd,Math.atan2(-dz,dx),Math.min(1,dt*turn));want*=Math.max(0.1,Math.cos(angDiff(b.hd,Math.atan2(-dz,dx))));actT=0.6;}
       b.y+=(gY-b.y)*Math.min(1,dt*6);
-      if(Math.random()<(stressy?0.25:0.015)*dt){b.mode='swim';b.sy=Math.min(wTop-1,gY+3+Math.random()*(wTop-gY-4));newTarget(b,tk);}
+      const maleZoom=zoomy&&s.sex==='M'&&s.age>=SIM.ADULT;
+      if(Math.random()<(stressy?0.25:maleZoom?0.35:0.015)*dt){b.mode='swim';b.sy=Math.min(wTop-1,gY+3+Math.random()*(wTop-gY-4));newTarget(b,tk);}
       else if(Math.random()<(stressy?0.08:0.006)*dt){b.mode='dart';b.dart=0.45;b.sp=-11*z;b.curl=1;b.sy=Math.min(wTop-1.5,b.y+1.5+Math.random()*3);}}
     else if(b.mode==='swim'){if(dist>0.4){want=4.5*z;b.hd=angLerp(b.hd,Math.atan2(-dz,dx),Math.min(1,dt*3));want*=Math.max(0.2,Math.cos(angDiff(b.hd,Math.atan2(-dz,dx))));}
       b.y+=(b.sy-b.y)*Math.min(1,dt*1.6);actT=1;pitchT=clamp((b.sy-b.y)*0.08,-0.3,0.3);if(dist<0.5&&Math.abs(b.y-b.sy)<0.5)b.mode='fall';}
@@ -568,12 +591,12 @@ function updateShrimp(dt,tk,time){
     b.pitch+=(pitchT-b.pitch)*Math.min(1,dt*5);
     tmpO.position.set(b.x,b.y,b.z);tmpO.rotation.set(0,b.hd,b.pitch);tmpO.scale.setScalar(z);tmpO.updateMatrix();
     shrimpI.setMatrixAt(n,tmpO.matrix);shrimpI.setColorAt(n,b.col);
-    ia[n*4]=b.ph;ia[n*4+1]=(b.rili?1:0)+(b.id===selId?2:0);ia[n*4+2]=b.curl;ia[n*4+3]=b.act;
-    if(b.ber&&s.sex==='F')eggI.setMatrixAt(ne++,tmpO.matrix);
+    ia[n*4]=b.ph;ia[n*4+1]=(b.pat||0)+(b.id===selId?4:0)+(b.sad?8:0);ia[n*4+2]=b.curl;ia[n*4+3]=b.act;
+    if(b.ber&&s.sex==='F'){eggI.setMatrixAt(ne,tmpO.matrix);eggI.setColorAt(ne,b.snow?EGG_SNOW:EGG_GOLD);ne++;}
     const gy=groundY(b.x,b.z),hgt=Math.max(0,b.y-gy),bs=z*(2.2+hgt*0.12);tmpO.position.set(b.x-0.2*Math.cos(b.hd)*z,gy+0.06,b.z+0.2*Math.sin(b.hd)*z);tmpO.rotation.set(0,b.hd,0);tmpO.scale.set(bs*1.5/(1+hgt*0.05),1,bs*0.6/(1+hgt*0.05));tmpO.updateMatrix();blobI.setMatrixAt(n,tmpO.matrix);
     instIds[n++]=b.id;}
   shrimpI.count=n;eggI.count=ne;blobI.count=n;
-  shrimpI.instanceMatrix.needsUpdate=true;if(shrimpI.instanceColor)shrimpI.instanceColor.needsUpdate=true;shrimpI.geometry.attributes.iAnim.needsUpdate=true;eggI.instanceMatrix.needsUpdate=true;
+  shrimpI.instanceMatrix.needsUpdate=true;if(shrimpI.instanceColor)shrimpI.instanceColor.needsUpdate=true;shrimpI.geometry.attributes.iAnim.needsUpdate=true;eggI.instanceMatrix.needsUpdate=true;if(eggI.instanceColor)eggI.instanceColor.needsUpdate=true;
 }
 
 /* ---------- snails, planaria (instanced, shared geometry) ---------- */

@@ -32,12 +32,12 @@ function thumbRender(R){const oc=renderer.getClearColor(new THREE.Color()),oa=re
   R.ctx.drawImage(R.big,0,0,TW,THH);return R.c.toDataURL('image/png');}
 const CYL=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||18),BOX=(x,y,z)=>new THREE.BoxGeometry(x,y,z),SPH=(r,a,b,...q)=>new THREE.SphereGeometry(r,a||18,b||12,...q);
 function put(g,geo,m,p,r,s){const o=new THREE.Mesh(geo,m);if(p)o.position.set(p[0],p[1],p[2]);if(r)o.rotation.set(r[0],r[1],r[2]);if(s)o.scale.set(s[0],s[1],s[2]);g.add(o);return o;}
-function fakeShrimp(m,rili,g){const pair=Object.keys(SIM.COMBO).find(k=>SIM.COMBO[k]===m)||'WW';return{c:[pair[0],pair[1]],p:rili?['r','r']:['S','S'],grade:g,sex:'F'};}
+function fakeShrimp(m,pat,g){const pair=Object.keys(SIM.COMBO).find(k=>SIM.COMBO[k]===m)||'WW';return{c:[pair[0],pair[1]],p:pat===2?['g','g']:pat===1?['r','r']:['S','S'],grade:g,sex:'F'};}
 function bottle(g,body,cap,x,h,r){put(g,CYL(r,r,h,22),body,[x,h/2,0]);put(g,SPH(r,22,10,0,6.283,0,1.5708),body,[x,h,0],null,[1,0.45,1]);put(g,CYL(r*0.42,r*0.42,r*0.7,16),body,[x,h+r*0.6,0]);put(g,CYL(r*0.5,r*0.5,r*0.6,16),cap,[x,h+r*1.15,0]);}
 function thumbModel(key){
   const g=new THREE.Group();const[k,a,b,c]=key.split(':');const rnd=rng(key.length*97+key.charCodeAt(key.length-1));
-  if(k==='s'||k==='lock'){const rili=b==='1'&&k!=='lock';const col=k==='lock'?lc(0x4a3f33):shrimpColor(fakeShrimp(a,rili,(+c||3)/6));
-    const o=shrimpThumbMesh(col,rili);o.position.set(0,0,0);o.rotation.set(0.05,-0.25,0);o.scale.set(3,3,3);g.add(o);return g;}
+  if(k==='s'||k==='lock'){const pat=k==='lock'?0:(b==='2'?2:b==='1'?1:0);const col=k==='lock'?lc(0x4a3f33):shrimpColor(fakeShrimp(a,pat,(+c||3)/6));
+    const o=shrimpThumbMesh(col,pat);o.position.set(0,0,0);o.rotation.set(0.05,-0.25,0);o.scale.set(3,3,3);g.add(o);return g;}
   if(k==='f'){
     if(a==='sponge'){put(g,CYL(2.4,2.6,0.6),TM.dark,[0,0.3,0]);put(g,CYL(1.9,1.9,5.4,22),TM.sponge,[0,3.3,0]);put(g,CYL(0.34,0.34,6,10),TM.plastic,[0,8.9,0]);put(g,CYL(0.34,0.34,1.8,10),TM.plastic,[0.7,12,0],[0,0,-1]);}
     else if(a==='hob'){put(g,BOX(6,7,3.2),TM.dark,[0,5,0]);put(g,BOX(6,0.8,2.6),TM.dark,[0,8.1,2.4]);put(g,BOX(4.5,0.3,1.8),TM.plastic,[0,7.7,3.6]);put(g,CYL(0.45,0.45,8.5,12),TM.plastic,[-1.8,3.9,3.6]);put(g,CYL(0.75,0.75,1.5,14),TM.dark,[-1.8,0.1,3.6]);}
@@ -99,6 +99,6 @@ function thumb(key){if(THUMB.has(key))return THUMB.get(key);const R=thumbR();let
     try{url=thumbRender(R);}catch(e){url='';}
     R.sc.remove(o);R.sc.remove(sh);sh.geometry.dispose();disposeTree(o);}
   THUMB.set(key,url);return url;}
-const shrimpKey=(m,rili,g)=>`s:${m}:${rili?1:0}:${Math.round(clamp(g,0,1)*6)}`;
+const shrimpKey=(m,pat,g)=>`s:${m}:${pat==='g'||pat===2?2:pat?1:0}:${Math.round(clamp(g,0,1)*6)}`;
 function fillThumbs(root){root.querySelectorAll('img[data-th]').forEach(i=>{const u=thumb(i.dataset.th);if(u&&i.getAttribute('src')!==u)i.src=u;});}
 

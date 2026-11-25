@@ -14,9 +14,10 @@ function vShop(){
   if(sub==='shrimp'){
     if(SIM.canRescue(S))h+=`<div class="banner">${t('shop.rescue')} <button class="btn sm amber" data-a="rescue">${t('shop.rescueBtn')}</button></div>`;
     if(!SIM.cycled(tk))h+=`<div class="banner">${t('shop.uncycled',{tank:esc(tk.name)})}</div>`;
-    SIM.OFFERS.forEach((o,i)=>{const k=o.k+(o.r?'_r':''),q=ui.qty[i]||5,p=SIM.offerPrice(o);
-      cards.push(card({img:shrimpKey(o.k,o.r,o.g),title:SIM.keyName(k),desc:o.k==='yabani'?t('shop.wildDesc'):t('shop.offerDesc',{price:fmt.money(p)}),
-        tags:[SIM.gradeName(o.g),o.r?['Rili','good']:t('shop.plain'),t('shop.adult')],
+    SIM.OFFERS.forEach((o,i)=>{const pat=o.r?'r':o.st?'g':'',k=o.k+(pat?'_'+pat:''),q=ui.qty[i]||5,p=SIM.offerPrice(o);
+      const patTag=o.r?['Rili','good']:o.st?[o.k==='sari'?'Goldenback':t('pat.backline'),'good']:t('shop.plain');
+      cards.push(card({img:shrimpKey(o.k,pat,o.g),title:SIM.keyName(k),desc:o.k==='yabani'?t('shop.wildDesc'):o.k==='beyaz'?t('shop.snowDesc',{price:fmt.money(p)}):t('shop.offerDesc',{price:fmt.money(p)}),
+        tags:[SIM.tradeName(o.k,o.g,pat),SIM.gradeName(o.g),patTag,t('shop.adult')],
         foot:`<div class="stepr"><button data-a="qty" data-i="${i}" data-d="-1" aria-label="${t('ui.less')}">−</button><b aria-live="polite">${q}</b><button data-a="qty" data-i="${i}" data-d="1" aria-label="${t('ui.more')}">+</button></div>${money(p*q)}<div style="width:100%;display:flex;justify-content:flex-end">${buyBtn('buyS',`data-i="${i}"`,p*q,t('shop.buyN',{n:q}))}</div>`}));});
   }else if(sub==='setup'){
     // Kurulum: taban (yalnızca karidessiz tanka), dekor, arka plan. Kurulum adımları mağazada sürekli gösterilmez;
@@ -66,8 +67,8 @@ function boughtFor(o){let n=0;for(const tk of S.tanks)for(const s of tk.shrimp)i
 // Siparişler = mesajlar: her sipariş bir müşterinin mesaj dizisi; isteği poşet kartında.
 const AVC=['#62e3d2','#ffd98a','#ff9f8f','#9fc8ff','#c6a8ff','#9be38f'];
 function whoParts(o){const w=typeof SIM.whoName==='function'?SIM.whoName(o):(o.who||'');const m=/^(.*?)\s*\(([^)]*)\)\s*$/.exec(w);return m?[m[1],m[2]]:[w,''];}
-function bagSVG(hex,rili,n){let fish='';for(let i=0;i<Math.min(3,n);i++){const x=18+i*12,y=50+(i%2)*12;
-  fish+=`<g transform="translate(${x} ${y}) scale(.48)"><path d="M0 10C6 0 26 0 34 8C30 16 10 18 0 10Z" fill="${hex}"/>${rili?'<path d="M12 4C16 3 20 3 22 5C20 10 14 10 12 9Z" fill="#fff"/>':''}<circle cx="31" cy="8" r="2" fill="#111"/></g>`;}
+function bagSVG(hex,pat,n){let fish='';for(let i=0;i<Math.min(3,n);i++){const x=18+i*12,y=50+(i%2)*12;
+  fish+=`<g transform="translate(${x} ${y}) scale(.48)"><path d="M0 10C6 0 26 0 34 8C30 16 10 18 0 10Z" fill="${hex}"/>${pat==='r'?'<path d="M12 4C16 3 20 3 22 5C20 10 14 10 12 9Z" fill="#fff"/>':pat==='g'?'<path d="M4 7C12 2 24 2 31 6" stroke="#f5de83" stroke-width="2.6" stroke-linecap="round" fill="none"/>':''}<circle cx="31" cy="8" r="2" fill="#111"/></g>`;}
   return `<svg class="bag" viewBox="0 0 70 84" aria-hidden="true"><path d="M18 12C30 18 40 18 52 12L60 70C60 80 10 80 10 70Z" fill="rgba(98,227,210,.28)" stroke="rgba(15,49,56,.25)" stroke-width="1.6"/>
   <path d="M22 6L48 6L44 13L26 13Z" fill="#ff5a47"/><path d="M14 34C30 30 40 36 57 32" stroke="rgba(255,255,255,.85)" stroke-width="1.5" fill="none"/>${fish}</svg>`;}
 function vOrders(){
@@ -76,11 +77,11 @@ function vOrders(){
   const o=S.orders.find(x=>x.id===ui.ord);
   let h=`<div class="inbox"><div class="threads" role="tablist">${S.orders.map((x,i)=>{const[nm]=whoParts(x);const on=x.id===o.id;
     return `<button class="th${on?' on':''}" role="tab" aria-selected="${on}" data-a="ord" data-id="${x.id}"><span class="av" style="background:${AVC[x.id%AVC.length]}">${esc(nm.slice(0,1))}</span>${esc(nm)}</button>`;}).join('')}</div>`;
-  const k=o.m+(o.rili?'_r':''),kind=SIM.keyName(k),have=haveFor(o),nb=have<o.qty?boughtFor(o):0,dl=Math.max(0,Math.ceil((o.until-S.t)/24)),[nm,pl]=whoParts(o);
+  const pat=SIM.orderPat?SIM.orderPat(o):(o.rili?'r':''),k=o.m+(pat?'_'+pat:''),kind=SIM.keyName(k),have=haveFor(o),nb=have<o.qty?boughtFor(o):0,dl=Math.max(0,Math.ceil((o.until-S.t)/24)),[nm,pl]=whoParts(o);
   const text=o.first?t('msg.first',{kind}):o.stretch?t('msg.stretch',{kind,recipe:SIM.RECIPE[o.m]||''}):t('msg.ask.'+(o.id%3),{n:o.qty,kind,grade:SIM.gradeName(o.minG)});
   h+=`<div class="who"><span class="av" style="background:${AVC[o.id%AVC.length]}">${esc(nm.slice(0,1))}</span><div><b>${esc(nm)}</b><small>${esc(pl)}${pl?' · ':''}${dl<=1?t('orders.lastDay'):t('orders.daysLeft',{n:dl})}</small></div></div>
   <div class="msg">${esc(text)}</div>
-  <div class="req">${bagSVG(SIM.MORPH[o.m].hex,o.rili,o.qty)}<div class="rq"><h4>${t('orders.want',{n:o.qty,kind})}</h4>
+  <div class="req">${bagSVG(SIM.MORPH[o.m].hex,pat,o.qty)}<div class="rq"><h4>${t('orders.want',{n:o.qty,kind})}</h4>
     <div class="tags"><span class="tg">${t('orders.minGrade',{grade:SIM.gradeName(o.minG)})}</span><span class="tg">${t('orders.adultOk')}</span><span class="tg ${have>=o.qty?'good':'bad'}">${t('orders.haveOf',{have,n:o.qty})}</span></div>
     <div class="pay">${money(o.pay)}${o.stretch?`<span class="tg warn">${t('orders.stretch',{recipe:SIM.RECIPE[o.m]||''})}</span>`:''}</div></div></div>
   ${nb?`<p class="muted hintl">${t('orders.bought',{n:nb})}</p>`:''}
@@ -91,15 +92,15 @@ function vMarket(){let h=`<h3 class="shH">${t('orders.market')}</h3><p class="mu
   for(const k in SIM.MORPH){const d=S.demand[k];const p=SIM.MORPH[k].v*(0.45+1.4*0.45)*d;
     h+=`<div class="mki">${sw(k)}<div class="grow">${SIM.MORPH[k].n}<small class="${d>1.05?'s0':d<0.95?'s2':''}">${d>1.05?'▲':d<0.95?'▼':'•'} ${fmt.pct(d)}</small></div><b>${fmt.money(p)}</b></div>`;}
   return h+'</div>';}
-function groupsOf(tk){const g={};for(const s of tk.shrimp){const k=SIM.keyOf(s);const o=g[k]||(g[k]={k,n:0,F:0,M:0,juv:0,baby:0,ber:0,gs:0,val:0});
-  o.n++;const st=SIM.stage(s);if(st==='adult')o[s.sex]++;else o[st]++;if(s.ber)o.ber++;o.gs+=s.grade;o.val+=SIM.price(S,s);}
+function groupsOf(tk){const g={};for(const s of tk.shrimp){const k=SIM.keyOf(s);const o=g[k]||(g[k]={k,n:0,F:0,M:0,juv:0,baby:0,ber:0,sad:0,gs:0,val:0});
+  o.n++;const st=SIM.stage(s);if(st==='adult')o[s.sex]++;else o[st]++;if(s.ber)o.ber++;else if(s.sad&&s.sex==='F')o.sad++;o.gs+=s.grade;o.val+=SIM.price(S,s);}
   return Object.values(g).sort((a,b)=>b.n-a.n);}
 function vShrimp(){
   const tk=T();
   if(!tk.shrimp.length)return `<div class="panel" style="text-align:center;max-width:420px;margin:10px auto"><h3>${t('shrimp.emptyTitle',{tank:esc(tk.name)})}</h3><p class="muted">${t('shrimp.emptyText')}</p><button class="btn amber" data-a="goShop">${t('shrimp.goShop')}</button></div>`;
   if(!ui.group||!tk.shrimp.some(s=>SIM.keyOf(s)===ui.group)){ui.group=null;
-    return `<div class="grid">${groupsOf(tk).map(o=>{const[m,r]=o.k.split('_');return card({btn:1,cls:'tap',attr:`data-a="grp" data-k="${o.k}" aria-label="${t('shrimp.groupAria',{name:SIM.keyName(o.k),n:o.n})}"`,img:shrimpKey(m,!!r,o.gs/o.n),title:`${SIM.keyName(o.k)} <span class="muted">×${o.n}</span>`,
-      desc:t('shrimp.avg',{g:fmt.num(o.gs/o.n,2),grade:SIM.gradeName(o.gs/o.n)}),tags:[`♀ ${o.F}`,`♂ ${o.M}`,o.juv?t('shrimp.juvN',{n:o.juv}):'',o.baby?t('shrimp.babyN',{n:o.baby}):'',o.ber?[`🥚 ${o.ber}`,'warn']:''],foot:`${money(o.val)}<span class="btn sm ghost" aria-hidden="true">${t('shrimp.open')}</span>`});}).join('')}</div>`+
+    return `<div class="grid">${groupsOf(tk).map(o=>{const[m,p]=o.k.split('_'),avg=o.gs/o.n;return card({btn:1,cls:'tap',attr:`data-a="grp" data-k="${o.k}" aria-label="${t('shrimp.groupAria',{name:SIM.keyName(o.k),n:o.n})}"`,img:shrimpKey(m,p,avg),title:`${SIM.keyName(o.k)} <span class="muted">×${o.n}</span>`,
+      desc:`${SIM.tradeName(m,avg,p)} · ${t('shrimp.avg',{g:fmt.num(avg,2),grade:SIM.gradeName(avg)})}`,tags:[`♀ ${o.F}`,`♂ ${o.M}`,o.juv?t('shrimp.juvN',{n:o.juv}):'',o.baby?t('shrimp.babyN',{n:o.baby}):'',o.ber?[`🥚 ${o.ber}`,'warn']:'',o.sad?`💛 ${o.sad}`:''],foot:`${money(o.val)}<span class="btn sm ghost" aria-hidden="true">${t('shrimp.open')}</span>`});}).join('')}</div>`+
       (tk.shrimp.length>160?`<p class="muted" style="margin-top:10px">${t('shrimp.scene160')}</p>`:'');}
   const all=tk.shrimp.filter(s=>SIM.keyOf(s)===ui.group);const f=ui.flt;
   const list=all.filter(s=>f==='all'||(f==='F'&&s.sex==='F'&&SIM.stage(s)==='adult')||(f==='M'&&s.sex==='M'&&SIM.stage(s)==='adult')||(f==='juv'&&SIM.stage(s)!=='adult')).sort((a,b)=>b.grade-a.grade);
@@ -108,9 +109,9 @@ function vShrimp(){
   let h=`<div class="backrow"><button class="cat" data-a="back">${ic('left')}${t('shrimp.groups')}</button>${sw(ui.group)}<b>${SIM.keyName(ui.group)}</b></div>
   <div class="cats" role="tablist">${[['all','all'],['F','female'],['M','male'],['juv','young']].map(([v,l])=>`<button class="cat ${f===v?'on':''}" role="tab" aria-selected="${f===v}" data-a="flt" data-v="${v}">${t('shrimp.flt.'+l)}</button>`).join('')}</div>`;
   const rowBtn='display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:0;background:none;padding:0;margin:0;text-align:left;color:inherit;font:inherit';
-  h+=list.slice(0,150).map(s=>{const st=SIM.stage(s),p=SIM.price(S,s),on=ui.sel.has(s.id),baby=st==='baby';
+  h+=list.slice(0,150).map(s=>{const st=SIM.stage(s),p=SIM.price(S,s),on=ui.sel.has(s.id),baby=st==='baby',car=s.dna&&SIM.isCarrier&&SIM.isCarrier(s);
     return `<div class="li tap ${on?'on':''}"><button type="button" data-a="tog" data-id="${s.id}" role="checkbox" aria-checked="${on}" ${baby?`disabled aria-label="${t('shrimp.babyAria')}"`:''} style="${rowBtn}"><span class="chk ${baby?'off':''}" aria-hidden="true">${on?'✓':''}</span>
-    <div class="grow"><div class="t">${s.sex==='F'?'♀':'♂'} #${s.id} <span class="muted">F${s.gen}</span> ${s.ber?`<span class="tg warn">🥚 ${t('shrimp.daysShort',{n:Math.max(0,Math.ceil(21-s.bt))})}</span>`:''} ${s.bought?`<span class="tg">${t('shrimp.store')}</span>`:''} ${s.dna?`<span class="tg">${s.c.join('/')} ${s.p.join('/')}</span>`:''}</div>
+    <div class="grow"><div class="t">${s.sex==='F'?'♀':'♂'} #${s.id} <span class="muted">F${s.gen} · ${esc(SIM.strainOf(s))}</span> ${s.ber?`<span class="tg warn">🥚 ${t('shrimp.daysShort',{n:Math.max(0,Math.ceil(21-s.bt))})}</span>`:(s.sad&&s.sex==='F'?`<span class="tg">${t('shrimp.saddled')}</span>`:'')} ${s.bought?`<span class="tg">${t('shrimp.store')}</span>`:''} ${s.dna?`<span class="tg ${car?'warn':''}">${s.c.join('/')} ${s.p.join('/')}${car?' · '+t('shrimp.carrier'):''}</span>`:''}</div>
     <div class="d">${t('shrimp.line',{g:fmt.num(s.grade,2),grade:SIM.gradeName(s.grade),n:Math.floor(s.age),hp:fmt.pct(s.health/100)})}</div></div>
     <b style="white-space:nowrap">${baby?t('shrimp.baby'):fmt.money(p)}</b></button>${s.dna?'':`<button class="btn ghost sm" data-a="dna" data-id="${s.id}" aria-label="${t('shrimp.dnaAria',{id:s.id,price:fmt.money(2)})}">${t('shrimp.dna',{price:fmt.money(2).replace(/[.,]00$/,'')})}</button>`}</div>`}).join('');
   if(list.length>150)h+=`<p class="muted">${t('shrimp.first150')}</p>`;
@@ -166,10 +167,12 @@ function vBook(){
   const sub=ui.sub.book;
   let h=`<div class="cats" role="tablist">${[['goals','star'],['codex','shrimp'],['stats','values'],['log','book']].map(([v,i])=>`<button class="cat ${sub===v?'on':''}" role="tab" aria-selected="${sub===v}" data-a="bsub" data-v="${v}">${ic(i)}${t('book.tab.'+v)}</button>`).join('')}</div>`;
   if(sub==='goals')h+=vGoals();
-  else if(sub==='codex'){const keys=[];for(const k in SIM.MORPH){keys.push(k);keys.push(k+'_r');}const n=keys.filter(k=>S.found[k]).length;
+  else if(sub==='codex'){const keys=[];for(const k in SIM.MORPH){keys.push(k);keys.push(k+'_r');keys.push(k+'_g');}const n=keys.filter(k=>S.found[k]).length;
     h+=`<p class="muted" style="margin-top:-4px">${t('book.codexHead',{n,max:keys.length})}</p><div class="grid sm">`;
-    for(const k of keys){const f=S.found[k];const[m,r]=k.split('_');
-      h+=card({cls:f?'':'lock',img:f?shrimpKey(m,!!r,0.62):'lock:x:'+(r?1:0),title:f?SIM.keyName(k):'???',tags:[f?(SIM.RECIPE[m]||t('book.pure')):t('book.unknown')]});}
+    for(const k of keys){const f=S.found[k];const[m,p]=k.split('_'),tgs=[];
+      if(f){if(m==='mor')tgs.push([t('book.holyGrail'),'warn']);tgs.push(SIM.tradeName(m,0.85,p));tgs.push(SIM.RECIPE[m]||t(m==='beyaz'?'book.recessive':'book.pure'));}
+      else{if(m==='mor'&&!p)tgs.push([t('book.holyGrail'),'warn']);tgs.push(t('book.unknown'));}
+      h+=card({cls:f?'':'lock',img:f?shrimpKey(m,p,0.72):'lock:x:'+(p==='g'?2:p?1:0),title:f?SIM.keyName(k):'???',tags:tgs});}
     h+='</div>';}
   else if(sub==='stats'){const st=[['born',fmt.num(S.stats.born)],['died',fmt.num(S.stats.died)],['sold',fmt.num(S.stats.sold)],['earned',fmt.money(S.stats.earned)],['spent',fmt.money(S.stats.spent)],['tanks',`${S.tanks.length} / ${SIM.maxTanks(S)}`],['orders',fmt.num(S.stats.orders||0)],['best',fmt.num(S.stats.bestG||0,2)]];
     h+=`<div class="stats">${st.map(([a,b])=>`<div class="stat"><small>${t('book.stat.'+a)}</small><b>${b}</b></div>`).join('')}</div>`;}
@@ -214,9 +217,9 @@ function modalSig(){const tk=T(),k=ui.modal,day=Math.floor(S.t/24);
   switch(k){
     case 'shop':b.push(ui.sub.shop,tk.sub,tk.level>0.05,JSON.stringify(tk.decor||{}),tk.bg,JSON.stringify(S.bgs||{}),tk.shrimp.length>0,JSON.stringify(ui.qty),JSON.stringify(S.inv),tk.eq.filter,tk.eq.light,Object.keys(tk.gear).join(),SIM.cycled(tk),S.tanks.length,S.ro,Math.floor(S.rep||0),JSON.stringify(S.up),S.flags&&S.flags.rescue,Object.values(tk.plants).map(v=>Math.round(v*4)).join());break;
     case 'orders':b.push(ui.ord,day,S.orders.map(o=>o.id+':'+haveFor(o)).join());break;
-    case 'shrimp':{let ber=0,dna=0;for(const s of tk.shrimp){ber+=s.ber;dna+=s.dna?1:0;}b.push(day,tk.shrimp.length,ui.group,ui.flt,[...ui.sel].join(),ber,dna,S.tanks.length);break;}
+    case 'shrimp':{let ber=0,sad=0,dna=0;for(const s of tk.shrimp){ber+=s.ber;sad+=s.sad?1:0;dna+=s.dna?1:0;}b.push(day,tk.shrimp.length,ui.group,ui.flt,[...ui.sel].join(),ber,sad,dna,S.tanks.length);break;}
     case 'tank':b.push(tk.sub,tk.level>0.05,tk.test&&tk.test.t,S.inv.test,Math.round(tk.T),Math.round(tk.TDS/5),Math.round(tk.level*100),Math.round(tk.flow*10),Math.round((tk.fload||0)*100),leftover(tk).join(),recFood(tk),observations(tk).map(o=>o[1]).join(),
-      tk.eq.filter,tk.eq.light,Object.keys(tk.gear).join(),tk.eq.set,tk.eq.photo,Object.values(tk.plants).map(v=>Math.round(v*20)).join(),tk.snails.ram,tk.snails.ner,S.src,S.ro,Math.round(SIM.roomTemp(S)),S.tanks.length);break;
+      tk.eq.filter,tk.eq.light,Object.keys(tk.gear).join(),tk.eq.set,tk.eq.photo,Object.values(tk.plants).map(v=>Math.round(v*20)).join(),tk.snails.ram,tk.snails.ner,tk.molts?tk.molts.length:0,S.src,S.ro,Math.round(SIM.roomTemp(S)),S.tanks.length);break;
     case 'book':b.push(ui.sub.book,S.log.length&&S.log[0].id,JSON.stringify(S.stats),Object.keys(S.found).length,Object.keys(S.ms||{}).length,S.tanks.length,ui.sub.book==='goals'?SIM.nShrimp(S):'');break;
     case 'settings':b.push(soundOn,S.haptics,Date.now()-ui.resetArm<4000);break;
     case 'help':b.push(JSON.stringify(S.flags));break;

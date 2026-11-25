@@ -24,14 +24,14 @@ function onTap(x,y){const tool=ui.tool;if(tool==='look'){const hadPop=ui.pop;
 let selHTML='';
 function renderSel(){const card=$('selCard');const tk=T();const s=selId&&tk.shrimp.find(x=>x.id===selId);
   if(!s||ui.modal){card.hidden=true;selHTML='';if(!s)selId=null;return;}
-  const k=SIM.keyOf(s),st=SIM.stage(s),p=SIM.price(S,s),m=SIM.morphOf(s);
+  const k=SIM.keyOf(s),st=SIM.stage(s),p=SIM.price(S,s),m=SIM.morphOf(s),pat=SIM.patOf(s),car=s.dna&&SIM.isCarrier&&SIM.isCarrier(s);
   const stage=t(st==='adult'?'card.adult':st==='juv'?'card.juv':'card.baby');
   const lin=s.pa?t('card.lineage',{id:s.id,g:s.gen,ma:s.pa[0],pa:s.pa[1]}):t('card.lineageShop',{id:s.id,g:s.gen});
-  card.hidden=false;const html=`<div class="top"><div class="th"><img data-th="${shrimpKey(m,SIM.isRili(s),s.grade)}" alt=""></div><div style="flex:1;min-width:0"><div class="nm">${SIM.keyName(k)} ${s.sex==='F'?'♀':'♂'}</div><div class="muted">${esc(lin)}</div></div><button class="x sm" data-c="x" aria-label="${esc(t('hud.close'))}">${ic('x')}</button></div>
+  card.hidden=false;const html=`<div class="top"><div class="th"><img data-th="${shrimpKey(m,pat,s.grade)}" alt=""></div><div style="flex:1;min-width:0"><div class="nm">${SIM.keyName(k)} ${s.sex==='F'?'♀':'♂'}</div><div class="muted">${esc(SIM.strainOf(s))} · ${esc(lin)}</div></div><button class="x sm" data-c="x" aria-label="${esc(t('hud.close'))}">${ic('x')}</button></div>
   <div class="kv"><span>${t('card.quality')}</span><b>${SIM.num(s.grade,2)} ${SIM.gradeName(s.grade)}</b><span>${t('card.age')}</span><b>${t('card.ageVal',{n:Math.floor(s.age),stage})}</b>
   <span>${t('card.health')}</span><b class="s${s.health>70?0:s.health>40?1:2}">${t('hud.pct',{p:Math.round(s.health)})}</b><span>${t('card.value')}</span><b>${st==='baby'?t('card.noSale'):SIM.eur(p)}</b></div>
-  ${s.ber?`<p style="margin:0 0 8px">${t('card.berried',{n:Math.max(0,Math.ceil(21-s.bt))})}</p>`:''}
-  <div class="row">${s.dna?`<span class="tg">${t('card.genes',{c:s.c.join('/'),p:s.p.join('/')})}</span>`:`<button class="btn ghost sm" data-c="dna">${t('card.dna',{price:'€2'})}</button>`}
+  ${s.ber?`<p style="margin:0 0 8px">${t('card.berried',{n:Math.max(0,Math.ceil(21-s.bt))})}</p>`:(s.sad&&s.sex==='F'?`<p style="margin:0 0 8px">${t('card.saddled')}</p>`:'')}
+  <div class="row">${s.dna?`<span class="tg ${car?'warn':''}">${t('card.genes',{c:s.c.join('/'),p:s.p.join('/')})}${car?' · '+t('shrimp.carrier'):''}</span>`:`<button class="btn ghost sm" data-c="dna">${t('card.dna',{price:'€2'})}</button>`}
   ${st!=='baby'?`<button class="btn sm" data-c="sell">${t('card.sell',{price:SIM.eur(p)})}</button>`:''}</div>`;
   // Yalnızca içerik değişince yeniden çiz: basılı durum, odak ve küçük resim korunur.
   if(html!==selHTML){selHTML=html;card.innerHTML=html;fillThumbs(card);}}

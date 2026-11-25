@@ -15,7 +15,7 @@ const fmt=(function(){const C={};
     pct:v=>{try{return nf('p',{style:'percent',maximumFractionDigits:0}).format(+v||0);}catch(e){return Math.round((+v||0)*100)+'%';}}};})();
 const touchDev=()=>{try{return matchMedia('(hover:none),(pointer:coarse)').matches}catch(e){return false}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const sw=k=>{const[m,r]=k.split('_');return `<span class="sw" style="--c:${SIM.MORPH[m].hex}" data-r="${r?1:0}"></span>`;};
+const sw=k=>{const[m,p]=k.split('_');return `<span class="sw" style="--c:${SIM.MORPH[m].hex}" data-r="${p==='r'?1:0}" data-g="${p==='g'?1:0}"></span>`;};
 const dayOf=t=>Math.floor(t/24)+1;
 const hh=t=>String(Math.floor(t%24)).padStart(2,'0')+':00';
 const fmtT=h=>t('ui.dayTime',{d:dayOf(h),h:hh(h)});
@@ -66,6 +66,12 @@ function observations(tk){
       else o.push(['bad',tested&&r?ob('unrestTested',{r:causeTxt(raw,r)}):ob('unrestTest')]);}
     else if(tk.sat<0.35)o.push(['warn',ob('hungry')]);
     const ber=tk.shrimp.filter(s=>s.ber).length;if(ber)o.push(['good',ob('berried',{n:ber})]);
+    const sad=tk.shrimp.filter(s=>s.sex==='F'&&s.sad&&!s.ber).length,hasM=tk.shrimp.some(s=>s.sex==='M'&&s.age>=SIM.ADULT);
+    if(sad&&!hasM)o.push(['warn',ob('saddleNoMale',{n:sad})]);
+    else if(sad&&!ber)o.push(['good',ob('saddled',{n:sad})]);
+    if(tk.molts&&tk.molts.length)o.push(['good',ob('molts')]);
+    const adultCols=new Set();for(const s of tk.shrimp)if(s.age>=SIM.ADULT){const m=SIM.morphOf(s);if(m!=='yabani')adultCols.add(m);}
+    if(adultCols.size>=3)o.push(['warn',ob('skittles')]);
     if(tk.babies>0&&tk.running&&tk.eq.filter&&!SIM.FILTERS[tk.eq.filter].safe&&!tk.gear.guard)o.push(['warn',ob('intake')]);
     if(tk.babies>5&&tk.plants.moss<0.5*sc)o.push(['warn',ob('noMoss')]);
     if(tk.shrimp.length>tk.vol*5)o.push(['warn',ob('crowded')]);
