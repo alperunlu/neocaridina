@@ -1,6 +1,6 @@
 /* ================= keyboard ================= */
 addEventListener('keydown',e=>{if(e.target&&/input|textarea|select/i.test(e.target.tagName))return;
-  if(e.key==='Escape'){if(typeof zenOn!=='undefined'&&zenOn){camZen(false);return;}if(ui.pop)closePop();else if(ui.modal)closeModal();else if(selId){selId=null;renderSel();}else{ui.tool='look';renderDock();}return;}
+  if(e.key==='Escape'){const dp=$('deathPop');if(dp&&!dp.hidden){dp.hidden=true;return;}if(typeof zenOn!=='undefined'&&zenOn){camZen(false);return;}if(ui.pop)closePop();else if(ui.modal)closeModal();else if(selId){selId=null;renderSel();}else{ui.tool='look';renderDock();}return;}
   if(e.key===' '){e.preventDefault();speed=speed?0:(S.speed||1);if(speed)S.speed=speed;renderHUD();return;}
   if(/^[0-9]$/.test(e.key)){const i=(+e.key+9)%10;if(HOTKEYS[i])useTool(HOTKEYS[i]);}});
 
@@ -14,36 +14,46 @@ function measure(){let hudB=0;for(const el of document.querySelectorAll('#hud .p
   if(!userZoom)cam.r=fitR();}
 
 /* ================= boot ================= */
-let last=performance.now(),uiT=0,saveT=0;const last0=last;let woodRe=0;
+let last=performance.now(),uiT=0,saveT=0;
 const IDLE_MS=10000,IDLE_GAP=1000/24,COVER_GAP=1000/12,SIM_BUDGET_MS=8;
-let running=true,rafId=0,lastInput=last,covered=false,coverDirty=true,renders=0,readySent=false,fontsOk=false,stressPrev={},stressCool=-1e9;
+let running=true,rafId=0,lastInput=last,covered=false,coverDirty=true,renders=0,readySent=false,fontsOk=false;
 for(const ev of['pointerdown','pointermove','touchstart','wheel','keydown'])addEventListener(ev,()=>{lastInput=performance.now();},{capture:true,passive:true});
 
-// Ekranı tamamen kaplayan bir pencere açıkken 3B sahneyi çizmeye gerek yok.
+// Skip 3D render when modal covers the viewport
 function checkCovered(){coverDirty=false;const m=$('modal');if(!m||m.hidden){covered=false;return;}
   const r=m.getBoundingClientRect();covered=r.width>=innerWidth-24&&r.top<=Math.max(64,innerHeight*0.08)&&r.bottom>=innerHeight*0.9;}
 try{new MutationObserver(()=>{coverDirty=true;}).observe($('modal'),{attributes:true,attributeFilter:['hidden','class','style']});}catch(e){}
 addEventListener('resize',()=>{coverDirty=true;});
 
-// Stres uyarısı yok: oyun hızı kendiliğinden düşmez, oyuncu durumu kendisi fark eder.
-function checkStress(){}
+// Consecutive same-day death popup warning (game speed stays untouched, e.g. at 12x)
+function showDeathAlert(a){
+  const box=$('deathPop');if(!box||!a)return;
+  const tk=S.tanks[a.ti]||T(),cTxt=SIM.causeName(a.why||a.cause||'stress');
+  box.innerHTML=`<div class="dpBox"><div class="dpTop">${ic('heart')}<h3 id="dpTitle">${esc(t('alert.deathsTitle'))}</h3></div>
+    <p>${esc(t('alert.deathsBody',{tank:tk.name,n:a.n,cause:cTxt}))}</p>
+    <div class="dpBtns"><button class="btn ghost sm" data-dp="ok">${esc(t('alert.ok'))}</button><button class="btn amber sm" data-dp="go">${esc(t('alert.inspect'))}</button></div></div>`;
+  box.hidden=false;
+  try{sfx.bad();if(typeof hap==='function')hap('bad');}catch(e){}
+}
+$('deathPop').addEventListener('click',e=>{const b=e.target.closest('[data-dp]');if(!b&&e.target.id!=='deathPop')return;
+  const go=b&&b.dataset.dp==='go',ti=ui.deathTi;
+  $('deathPop').hidden=true;sfx.tap();
+  if(go){if(ti!=null&&S.tanks[ti]){S.cur=ti;switchTank(0);}openModal('tank');}});
+function checkStress(){if(S.deathAlert){const a=S.deathAlert;S.deathAlert=null;ui.deathTi=a.ti;showDeathAlert(a);}}
 
 function stepSim(dt){if(speed<=0||titleOn)return;acc+=dt*speed;
-  // Sabit adım sınırı yerine zaman bütçesi: yavaş cihazda kare düşmesin, kalan saatler sonraki kareye kalsın.
   const dl=performance.now()+SIM_BUDGET_MS;while(acc>=1){SIM.stepHour(S);acc-=1;if(performance.now()>dl)break;}
   if(acc>4)acc=4;checkStress();}
 
 function frame(now){rafId=requestAnimationFrame(frame);
   if(coverDirty)checkCovered();
-  // Boştayken (duraklatılmış ya da 10 sn dokunulmamış) ~24 fps, tam ekran pencere altında hiç çizim yok.
   const idle=speed===0||now-lastInput>IDLE_MS,gap=covered?COVER_GAP:idle?IDLE_GAP:0;
   if(gap&&now-last<gap-2)return;
   const dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;
   stepSim(dt);
   if(layoutT>0){layoutT-=dt;if(layoutT<=0)measure();}
   if(!covered){
-    if(!woodRe&&now-last0>600){woodRe=1;WOOD.needsUpdate=true;}
-    if(titleOn&&!(typeof RM!=='undefined'&&RM.matches))cam.th+=dt*0.06;// menü arkasında sahne yavaşça döner
+    if(titleOn&&!(typeof RM!=='undefined'&&RM.matches))cam.th+=dt*0.06;
     updateScene(dt,now/1000);
     renderer.render(scene,camera);renders++;
     if(!readySent&&fontsOk){readySent=true;window.__ncReady=true;nativePost({t:'ready'});}

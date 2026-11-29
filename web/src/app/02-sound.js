@@ -9,7 +9,7 @@ const AUD_DEF={master:0.8,sfx:0.8,amb:0.45,mus:0.22};
   if(!a&&S.sound===false)o.master=0;S.audio=o;})();
 try{if(navigator.audioSession)navigator.audioSession.type='ambient';}catch(e){}
 
-let AUD=null,audioPaused=false,soundWas=soundOn;
+let AUD=null,ambReady=false,ambQueued=false,audioPaused=false,soundWas=soundOn;
 const midi=n=>440*Math.pow(2,(n-69)/12);
 function audioGet(k){if(!(k in AUD_DEF))return 0;if(k==='master'&&!soundOn)return 0;return S.audio[k];}
 function audioSet(k,v){if(!(k in AUD_DEF))return;v=clamp(+v||0,0,1);S.audio[k]=v;
@@ -21,31 +21,42 @@ function applyGains(){if(!AUD)return;const t=AC.currentTime,A=S.audio;
 
 function makeImpulse(sec,decay){const n=Math.floor(AC.sampleRate*sec),b=AC.createBuffer(2,n,AC.sampleRate);
   for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay);}return b;}
-// Kesintisiz döngü için sonu başa çapraz geçişli kahverengi gürültü.
-function makeBrown(sec){const sr=AC.sampleRate,n=Math.floor(sr*sec),F=Math.floor(sr*0.5),raw=new Float32Array(n+F);let l=0;
+function makeBrown(sec){const sr=AC.sampleRate,n=Math.floor(sr*sec),F=Math.floor(sr*0.35),raw=new Float32Array(n+F);let l=0;
   for(let i=0;i<n+F;i++){l=(l+0.02*(Math.random()*2-1))/1.02;raw[i]=l*3.5;}
   const b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=raw[i];
   for(let i=0;i<F;i++){const x=i/F;d[i]=raw[i]*x+raw[n+i]*(1-x);}return b;}
+function idleRun(fn,ms){if(typeof requestIdleCallback==='function')requestIdleCallback(fn,{timeout:ms||600});else setTimeout(fn,ms||360);}
+function buildAmbience(){
+  if(!AC||!AUD||ambReady)return;ambReady=true;
+  try{
+    const G=v=>{const g=AC.createGain();g.gain.value=v;return g;};
+    const rev=AC.createConvolver(),revG=G(0.55);rev.buffer=makeImpulse(1.2,2.8);rev.connect(revG).connect(AUD.master);
+    const send=G(0.25);AUD.sfx.connect(send).connect(rev);const mSend=G(0.9);AUD.mus.connect(mSend).connect(rev);
+    AUD.rev=rev;
+    idleRun(()=>{try{
+      const water=AC.createBufferSource();water.buffer=makeBrown(2.6);water.loop=true;
+      const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;lp.Q.value=0.7;
+      const lfo=AC.createOscillator(),lfoG=G(140);lfo.frequency.value=0.07;lfo.connect(lfoG).connect(lp.frequency);
+      water.connect(lp).connect(AUD.waterG).connect(AUD.amb);
+      const hum=AC.createOscillator(),hum2=AC.createOscillator(),h2=G(0.35);hum.frequency.value=100;hum2.frequency.value=200.6;
+      hum.connect(AUD.humG);hum2.connect(h2).connect(AUD.humG);AUD.humG.connect(AUD.amb);
+      AUD.bubF.connect(AUD.bubG).connect(AUD.amb);
+      water.start();lfo.start();hum.start();hum2.start();
+    }catch(e){}},180);
+  }catch(e){}
+}
 function ensureAC(){if(AC)return AC;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
   try{AC=new C();}catch(e){return null}
   try{const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=0.005;comp.release.value=0.25;
     comp.connect(AC.destination);
     const G=v=>{const g=AC.createGain();g.gain.value=v;return g;};
     const master=G(masterLevel());master.connect(comp);
-    const sfxB=G(S.audio.sfx*1.6),amb=G(0),mus=G(S.audio.mus),rev=AC.createConvolver(),revG=G(0.55);
-    sfxB.connect(master);amb.connect(master);mus.connect(master);rev.buffer=makeImpulse(2.6,2.8);rev.connect(revG).connect(master);
-    const send=G(0.25);sfxB.connect(send).connect(rev);const mSend=G(0.9);mus.connect(mSend).connect(rev);
-    // Ortam: döngülü kahverengi gürültü -> yavaşça gezinen alçak geçiren (filtre uğultusu)
-    const water=AC.createBufferSource();water.buffer=makeBrown(6);water.loop=true;
-    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;lp.Q.value=0.7;
-    const lfo=AC.createOscillator(),lfoG=G(140);lfo.frequency.value=0.07;lfo.connect(lfoG).connect(lp.frequency);
-    const waterG=G(0);water.connect(lp).connect(waterG).connect(amb);
-    const hum=AC.createOscillator(),hum2=AC.createOscillator(),humG=G(0);hum.frequency.value=100;hum2.frequency.value=200.6;
-    const h2=G(0.35);hum.connect(humG);hum2.connect(h2).connect(humG);humG.connect(amb);
-    const bubF=AC.createBiquadFilter();bubF.type='bandpass';bubF.frequency.value=900;bubF.Q.value=1.2;const bubG=G(0);bubF.connect(bubG).connect(amb);
-    water.start();lfo.start();hum.start();hum2.start();
-    AUD={comp,master,sfx:sfxB,amb,mus,rev,waterG,humG,bubF,bubG,nextBub:0,nextPad:0,nextPluck:0,chord:0};
+    const sfxB=G(S.audio.sfx*1.6),amb=G(0),mus=G(S.audio.mus),waterG=G(0),humG=G(0),bubG=G(0);
+    const bubF=AC.createBiquadFilter();bubF.type='bandpass';bubF.frequency.value=900;bubF.Q.value=1.2;
+    sfxB.connect(master);amb.connect(master);mus.connect(master);
+    AUD={comp,master,sfx:sfxB,amb,mus,rev:null,waterG,humG,bubF,bubG,nextBub:0,nextPad:0,nextPluck:0,chord:0};
     AC.onstatechange=()=>{if(AC.state!=='running'&&!audioPaused&&!document.hidden)AC.resume().catch(()=>{});};
+    if(!ambQueued){ambQueued=true;setTimeout(()=>idleRun(buildAmbience,500),380);}
   }catch(e){AUD=null;}
   return AC;}
 // iOS: AudioContext ancak bir dokunuşla açılır; kesintiden (arama, Siri) sonra da yeniden dokunuş gerekir.

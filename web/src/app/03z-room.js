@@ -3,7 +3,7 @@
 // sahnenin merkezinde (0,0,0) çizilir; raf ve diğer tanklar ona göre konumlanır. Diğer tanklar sade
 // birer kopya: cam, taban, su, lamba ışığı ve renkli karides noktaları. Bir kopyaya dokununca o tanka geçilir.
 const ROOM={COLW:76,on:false,key:'',proxies:[],lamps:[]};
-const roomG=new THREE.Group();scene.add(roomG);
+const roomG=new THREE.Group();roomG.visible=false;scene.add(roomG);
 const RM_MAT={
   wall:new THREE.MeshLambertMaterial({color:lc(0xdfe7dc)}),
   board:patchMat(new THREE.MeshStandardMaterial({map:WOOD,color:lc(0xb08a64),roughness:0.85}),{}),
@@ -58,6 +58,8 @@ function tankProxy(tk,i){const[W,D,H]=SIM.TANKS[tk.vol].dims,g=new THREE.Group()
     for(let k=0;k<4;k++){const br=add(new THREE.CylinderGeometry(0.35,0.6,9+rnd()*6,5),w,(rnd()-0.5)*8,8,(rnd()-0.5)*6);br.rotation.z=(rnd()-0.5)*1.4;br.rotation.x=(rnd()-0.5)*0.6;}}
   if(dec.tubes){const c=rmMat('tube',()=>new THREE.MeshStandardMaterial({color:lc(0xb5673d),roughness:0.8}));for(let k=0;k<3;k++){const t=add(new THREE.CylinderGeometry(0.9,0.9,4,8,1,true),c,W*0.22+k*2.1,4.2,D*0.12);t.rotation.z=Math.PI/2;}}
   if(dec.dragon){const d=rmMat('dragon',()=>new THREE.MeshStandardMaterial({color:lc(0xb87038),roughness:0.95,flatShading:true}));for(let k=0;k<3;k++)add(new THREE.DodecahedronGeometry(1.6+k*0.3,0),d,-W*0.24+k*2.2,4.4,D*0.1);}
+  if(dec.cholla){const ch=rmMat('cholla',()=>new THREE.MeshStandardMaterial({color:lc(0xa68963),roughness:0.9}));const cm=add(new THREE.CylinderGeometry(1.1,1.0,7,10,1,true),ch,-W*0.18,4.3,D*0.2);cm.rotation.z=1.35;cm.rotation.y=0.4;}
+  if(pl.marimo){const mm=rmMat('marimo',()=>new THREE.MeshStandardMaterial({color:lc(0x2e6e28),roughness:1}));for(let k=0;k<Math.min(4,Math.ceil(pl.marimo));k++)add(new THREE.SphereGeometry(1.3,8,6),mm,W*0.05+k*3.2,4.3,D*0.24);}
   // filtre ve lamba
   if(tk.eq.filter){const fm=rmMat('sponge',()=>new THREE.MeshStandardMaterial({color:lc(0x2a2e30),roughness:1}));const fh=Math.max(6,Math.min(H-4,wl>3?wl-2:H*0.6));
     add(new THREE.CylinderGeometry(2,2,fh,10),fm,W/2-3.4,3.2+fh/2,-D/2+3.4);add(new THREE.CylinderGeometry(0.4,0.4,H-fh-2,6),rim,W/2-3.4,3.2+fh+(H-fh-2)/2,-D/2+3.4);}
@@ -70,8 +72,11 @@ function tankProxy(tk,i){const[W,D,H]=SIM.TANKS[tk.vol].dims,g=new THREE.Group()
   if(tk.eq.light){add(new THREE.BoxGeometry(W-1,1.1,6),RM_MAT.lampBar,0,H+4.5,0);for(const x of[-W/2+3,W/2-3])add(new THREE.CylinderGeometry(0.25,0.25,4,5),RM_MAT.lampBar,x,H+2.2,0);
     const glow=add(new THREE.PlaneGeometry(W-2,4.4),new THREE.MeshBasicMaterial({color:0xfff1dc,toneMapped:false}),0,H+3.9,0);glow.rotation.x=Math.PI/2;ROOM.lamps.push([glow,tk]);}
   return g;}
-// Her karede: gerekirse odayı yeniden kur, diğer tankların lamba ışığını güncelle, oda görünümünde sisi uzat.
-function updateRoom(){if(ROOM.key!==roomKey())buildRoom();
+// Only build and render the room rack & other tank proxies when Room camera is active
+function updateRoom(){
+  if(!ROOM.on){if(roomG.visible){roomG.visible=false;floor.position.y=-0.02;}if(scene.fog.far!==330){scene.fog.far=330;scene.fog.near=150;}return;}
+  if(!roomG.visible)roomG.visible=true;
+  if(ROOM.key!==roomKey())buildRoom();
   for(const[glow,tk]of ROOM.lamps)glow.material.color.setScalar(tk.lit?1:0.12);
   const far=Math.max(330,cam.r+260);if(scene.fog.far!==far){scene.fog.far=far;scene.fog.near=Math.max(150,cam.r+40);}}
 // Oda görünümü: tüm rafı gösterir; tekrar basınca seçili tanka döner.

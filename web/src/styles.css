@@ -579,3 +579,23 @@ body.zenOn #hud,body.zenOn #hudM,body.zenOn #dockWrap,body.zenOn #selCard{opacit
 #zenBar .btn .ic{width:17px;height:17px}
 /* Zilla Slab rakamları varsayılan olarak eski stil; sayılar düz hizalı olsun */
 body,h1,h2,h3,h4,b{font-variant-numeric:lining-nums}
+
+/* ---- reputation stars, consecutive-death popup, codex tiers & shrimp show ---- */
+#stars{padding:4px 12px;gap:2px}#stars .ic.on{fill:var(--sun);stroke:#9a6c06}#stars .ic.off{fill:none;stroke:var(--muted);opacity:.38}
+.repBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;background:var(--chip);margin-bottom:8px;font-size:13.5px}
+.repBar .ic{width:17px;height:17px;fill:var(--sun);stroke:#9a6c06;stroke-width:1.5;vertical-align:-3px}
+.cTiers{display:inline-flex;gap:1px;align-items:center;margin-left:auto;font-size:13px;line-height:1}
+.cTiers i{font-style:normal;color:var(--muted);opacity:.32}.cTiers i.on{color:#d4960a;opacity:1;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.showCand{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:var(--card);border:1px solid var(--chipLine);margin-bottom:8px}
+.showCand img{width:60px;height:45px;object-fit:contain;border-radius:10px;background:var(--chip);flex:none}
+.cups{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}
+.cup{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:14px;background:var(--card);border:1px solid var(--chipLine)}
+.cup .medal{font-size:22px;line-height:1;flex:none}
+#deathPop{position:fixed;inset:0;z-index:26;display:grid;place-items:center;padding:16px;background:rgba(18,28,26,.46);pointer-events:auto;animation:tIn .2s ease both}
+#deathPop[hidden]{display:none}
+#deathPop .dpBox{width:min(400px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:18px;box-shadow:0 16px 46px rgba(16,30,28,.4);border:2px solid var(--cherry)}
+#deathPop .dpTop{display:flex;align-items:center;gap:9px;margin-bottom:8px;color:var(--cherryD)}
+#deathPop .dpTop .ic{width:26px;height:26px;flex:none}
+#deathPop h3{margin:0;font:800 20px/1.15 var(--disp)}
+#deathPop p{margin:0 0 14px;font-size:14.5px;line-height:1.42}
+#deathPop .dpBtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}

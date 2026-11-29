@@ -5,6 +5,7 @@ import { WebView } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Haptics from 'expo-haptics';
+import * as StoreReview from 'expo-store-review';
 import gameHtml from './game-html';
 import { storageBridge, SAVE_KEY, KEY_PREFIX } from './nativeBridge';
 
@@ -125,6 +126,11 @@ export default function App() {
         if (typeof m.dataUrl === 'string') {
           Share.share({ url: m.dataUrl, message: typeof m.caption === 'string' ? m.caption : 'Neocaridina' }).catch(() => {});
         }
+        break;
+      case 'review':
+        StoreReview.isAvailableAsync()
+          .then((ok) => ok && StoreReview.requestReview())
+          .catch(() => {});
         break;
       default:
     }

@@ -16,7 +16,8 @@ function afterAct(){SIM.checkMs(S);renderHUD();if(ui.modal)renderModal(true);ren
 function drainMs(){if(!S.msq||!S.msq.length)return false;const q=S.msq.splice(0);
   for(const id of q){const m=SIM.MS.find(x=>x.id===id);if(!m)continue;
     if(typeof celebrate==='function')celebrate(m.n,t('toast.goalReward',{r:fmt.money(m.r)}));else toast(t('toast.goalDone',{name:m.n,r:fmt.money(m.r)}),'good');
-    if(typeof moneyFloat==='function')moneyFloat(m.r);}
+    if(typeof moneyFloat==='function')moneyFloat(m.r);
+    if(id==='earn'&&S.flags&&!S.flags.reviewed){S.flags.reviewed=1;save();setTimeout(()=>nativePost({t:'review'}),2600);}}
   if(typeof hap==='function')hap('good');(sfx.discover||sfx.coin)();return true;}
 // Satış + 4 sn "Geri al". Seçili karides kartı da bunu çağırır.
 function sellShrimp(ids,tk){tk=tk||T();const r=SIM.act.sell(S,tk,ids);
@@ -78,6 +79,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
     case 'buyC':res(A.buyCons(S,d.k));break;
     case 'buyT':{const r=A.buyTank(S,+d.v);res(r);if(r.ok)switchTank(S.tanks.length-1-S.cur);break;}
     case 'ful':res(A.fulfill(S,+d.id),true);break;
+    case 'enterShow':{const r=A.enterShow(S,+d.id);if(r.ok){const tr=r.cup?r.cup.tier:0;if(typeof celebrate==='function')celebrate(t('show.tier.'+tr),r.msg);else toast(r.msg,'good');if(typeof moneyFloat==='function')moneyFloat(r.prize);}else res(r);break;}
     case 'ord':ui.ord=+d.id;renderModal(false);return;
     case 'sound':soundOn=!soundOn;S.sound=soundOn;break;
     case 'hapt':S.haptics=S.haptics===false;if(S.haptics&&typeof hap==='function')hap('soft');break;

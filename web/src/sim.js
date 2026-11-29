@@ -54,7 +54,8 @@ const DECOR={
   tubes:{price:4,cover:0.2,molt:0.3},
   spider:{price:8,cover:0.08,bio:0.35,tan:0.0002},
   dragon:{price:10,cover:0.14,bio:0.25},
-  dish:{price:6,waste:0.45}
+  dish:{price:6,waste:0.45},
+  cholla:{price:9,cover:0.18,bio:0.4,molt:0.15}
 };
 const BGS={deep:{price:0},black:{price:4},green:{price:6},stone:{price:8}};
 const decSum=(tk,f)=>{let v=0;for(const k in tk.decor||{})if(tk.decor[k]&&DECOR[k])v+=DECOR[k][f]||0;return v;};
@@ -62,7 +63,9 @@ const PLANTS={
   moss:{price:6,cap:4,g:0.0016,val:2.5,up:150},
   anub:{price:9,cap:3,g:0.0006,val:4,up:150},
   horn:{price:5,cap:5,g:0.006,val:1.2,up:250},
-  frog:{price:5,cap:4,g:0.005,val:1,up:250}
+  frog:{price:5,cap:4,g:0.005,val:1,up:250},
+  marimo:{price:7,cap:4,g:0.0005,val:3.5,up:130},
+  buce:{price:11,cap:3,g:0.0005,val:5.5,up:145}
 };
 const CONS={
   food:{price:6,qty:50},
@@ -123,7 +126,9 @@ const bioCapOf=(type,vol,pf)=>(type?FILTERS[type].bio*(0.6+0.4*vol/20):surfCap(v
 // Filtresiz tankta yüzey biyofilmi: tank hacmi ve bitki doluluğuyla ölçeklenir (dolu bitkide sünger filtrenin ~yarısı).
 function surfCap(vol,pf){return 0.5*(0.6+0.4*vol/20)*(0.25+0.75*clamp(pf,0,1));}
 // Bitki doluluğu (0-1): dört türün kapasiteye oranı ortalaması.
-function plantFrac(tk){const sc=tk.vol/20;let f=0;for(const k in PLANTS)f+=Math.min(1,(tk.plants[k]||0)/(PLANTS[k].cap*sc))/4;return f;}
+function plantFrac(tk){const sc=tk.vol/20;let f=0;for(const k in PLANTS)f+=Math.min(1,(tk.plants[k]||0)/(PLANTS[k].cap*sc))/4;return Math.min(1,f);}
+const repStars=S=>Math.min(5,Math.floor((S&&S.rep||0)+1e-6));
+const repBonus=S=>repStars(S)*0.05;
 // Filtrenin rahatça taşıyabileceği yetişkin karides sayısı (akış zayıflığı payıyla)
 const filterCap=(type,vol,pf)=>Math.floor((type?bioCapOf(type,vol):surfCap(vol,pf==null?0:pf)+0.12)*0.7/NH_PER/5)*5;
 // Koloni filtrenin taşıyabileceği kadar ürer; bakımsız tank kendini sınırlar.
@@ -170,8 +175,8 @@ function newTank(S,vol){
   return{id:S.nid++,name:'Tank '+(S.tanks.length+1),vol,level:0,T:t,GH:TAP.GH,KH:TAP.KH,min:TAP.min,NH3:0,NO2:0,NO3:TAP.NO3,
     A:0.01,N:0.01,flow:1,food:0,powder:0,det:0,algae:0.04,bio:0.2,tan:0,plan:0,sat:0.8,shock:0,O2:8,pH:7.3,TDS:TAP.min,
     heating:false,cooling:false,lit:false,running:false,aer:0,stress:0,reasons:[],adults:0,babies:0,count:0,
-    eq:{filter:null,light:null,set:24,photo:8},gear:{},plants:{moss:0,anub:0,horn:0,frog:0},snails:{ram:0,ner:0},
-    sub:null,subAge:0,subLeft:0,decor:{},bg:'deep',leaves:[],molts:[],shrimp:[],test:null,foodSpot:[0,0],waste:0,wi:0,fload:0,cyc:false,deaths:{},warnAt:-999,fwarnAt:-999,alertT:-999,zoomT:-999,seed:(R()*1e9)|0};
+    eq:{filter:null,light:null,set:24,photo:8},gear:{},plants:{moss:0,anub:0,horn:0,frog:0,marimo:0,buce:0},snails:{ram:0,ner:0},
+    sub:null,subAge:0,subLeft:0,decor:{},bg:'deep',leaves:[],molts:[],shrimp:[],test:null,foodSpot:[0,0],waste:0,wi:0,fload:0,cyc:false,deaths:{},warnAt:-999,fwarnAt:-999,dWarnAt:-999,alertT:-999,zoomT:-999,seed:(R()*1e9)|0};
 }
 function mk(S,o){
   const m=o.wt?'yabani':rawMorph(o.c);
@@ -180,10 +185,10 @@ function mk(S,o){
     molt:R()*8,life:320+R()*160,sad:o.sad?1:0,ber:0,bt:0,fa:null,dna:false};
   if(o.wt)s.wt=1;if(o.bought)s.bought=true;return s;
 }
-const FLAGS=()=>({begun:0,tested:0,bought:0,fed:0,rescue:0,firstOrder:0,sub:0,filled:0});
+const FLAGS=()=>({begun:0,tested:0,bought:0,fed:0,rescue:0,firstOrder:0,sub:0,filled:0,reviewed:0});
 function newGame(){
   const S={v:2,money:120,t:8,nid:1,lid:1,tanks:[],inv:{food:20,powder:0,test:3,remin:0,bact:1,leaf:0,med:0},ro:false,
-    demand:{},orders:[],found:{},bred:{},log:[],stats:{sold:0,earned:0,born:0,died:0,spent:0,orders:0,bestG:0},ev:{out:0,heat:0,cold:0},cur:0,src:'tap',speed:1,rep:0,
+    demand:{},orders:[],found:{},bred:{},best:{},mastered:{},cups:[],showYr:0,log:[],stats:{sold:0,earned:0,born:0,died:0,spent:0,orders:0,bestG:0},ev:{out:0,heat:0,cold:0},cur:0,src:'tap',speed:1,rep:0,
     up:{},ms:{},msq:[],flags:FLAGS(),haptics:true,alertT:-999};
   const t=newTank(S,20);S.tanks.push(t);
   for(const k in MORPH)S.demand[k]=1;
@@ -198,20 +203,23 @@ function migrate(s){
   d(s,'money',0);d(s,'t',8);d(s,'nid',1);d(s,'lid',1);d(s,'rep',0);d(s,'cur',0);d(s,'src','tap');d(s,'speed',1);d(s,'ro',false);d(s,'alertT',-999);if(s.ev)s.ev.out=0;
   d(s,'inv',{});for(const k in CONS)d(s.inv,k,0);
   d(s,'demand',{});for(const k in MORPH)d(s.demand,k,1);
-  d(s,'orders',[]);d(s,'found',{});d(s,'bred',{});d(s,'log',[]);d(s,'ev',{});d(s.ev,'out',0);d(s.ev,'heat',0);d(s.ev,'cold',0);
+  d(s,'orders',[]);d(s,'found',{});d(s,'bred',{});d(s,'best',{});d(s,'mastered',{});if(!Array.isArray(s.cups))s.cups=[];d(s,'showYr',0);d(s,'log',[]);d(s,'ev',{});d(s.ev,'out',0);d(s.ev,'heat',0);d(s.ev,'cold',0);
   d(s,'stats',{});for(const k of['sold','earned','born','died','spent','orders','bestG'])d(s.stats,k,0);
+  if(s.stats.orders>0&&!(s.rep>0))s.rep=Math.min(5,r2(s.stats.orders*0.35));
   d(s,'up',{});d(s,'ms',{});if(!Array.isArray(s.msq))s.msq=[];
   if(s.flags&&s.flags.firstOrder==null&&s.flags.bought)s.flags.firstOrder=1;
   d(s,'flags',FLAGS());const F0=FLAGS();for(const k in F0)d(s.flags,k,0);
   if(was<2){s.flags.begun=1;s.flags.tested=1;s.flags.bought=1;s.flags.fed=1;}
   d(s,'haptics',true);
-  // Taban, dekor ve arka plan (eski kayıtlarda tank zaten kurulu: çakıl ya da toprak).
   for(const tk of s.tanks){if(tk.sub===undefined){tk.sub=tk.soil>0.02?'soil':'gravel';tk.subLeft=tk.soil>0.02?tk.soil:1;tk.subAge=tk.soilAge||0;}delete tk.soil;delete tk.soilAge;
-    if(tk.sub&&!SUBS[tk.sub]){tk.sub='gravel';tk.subLeft=1;}d(tk,'subAge',0);d(tk,'subLeft',1);d(tk,'decor',{});d(tk,'bg','deep');}
-  for(const tk of s.tanks){d(tk,'waste',0);d(tk,'wi',0);d(tk,'fload',0);d(tk,'warnAt',-999);d(tk,'fwarnAt',-999);d(tk,'alertT',-999);d(tk,'zoomT',-999);d(tk,'deaths',{});
+    if(tk.sub&&!SUBS[tk.sub]){tk.sub='gravel';tk.subLeft=1;}d(tk,'subAge',0);d(tk,'subLeft',1);d(tk,'decor',{});d(tk,'bg','deep');
+    d(tk,'plants',{});for(const k in PLANTS)d(tk.plants,k,0);}
+  for(const tk of s.tanks){d(tk,'waste',0);d(tk,'wi',0);d(tk,'fload',0);d(tk,'warnAt',-999);d(tk,'fwarnAt',-999);d(tk,'dWarnAt',-999);d(tk,'alertT',-999);d(tk,'zoomT',-999);d(tk,'deaths',{});
     if(tk.cyc==null)tk.cyc=tk.A>0.12&&tk.N>0.3;if(!tk.cyc&&tk.level>0.5&&tk.A>0.08&&tk.N>0.2)tk.cyc=true;if(!Array.isArray(tk.shrimp))tk.shrimp=[];if(!Array.isArray(tk.leaves))tk.leaves=[];if(!Array.isArray(tk.molts))tk.molts=[];
     for(const sh of tk.shrimp){if(sh.sad==null)sh.sad=0;if(was<2&&sh.bought==null&&!sh.pa&&!sh.gen)sh.bought=true;
+      const sk=keyOf(sh);if(sh.grade>(s.best[sk]||0))s.best[sk]=r2(sh.grade);if(!sh.bought&&sh.grade>=0.8)s.mastered[sk]=1;
       if(!sh.bought&&sh.grade>s.stats.bestG)s.stats.bestG=sh.grade;}}
+  for(const k in s.found)if(s.found[k]&&!s.best[k])s.best[k]=0.45;
   if(was<2)for(const k in s.found)if(s.found[k]&&/_(r|g)$|turuncu|yesil|mor|bordo|gece|cikolata/.test(k))s.bred[k]=1;
   s.orders=s.orders.filter(o=>o&&MORPH[o.m]);s.orders.forEach(liveWho);
   s.log=s.log.filter(e=>e&&typeof e==='object');s.log.forEach(liveMsg);
@@ -247,8 +255,19 @@ function envStress(tk){
 }
 function kill(S,tk,i,why){
   const s=tk.shrimp[i];tk.shrimp.splice(i,1);const z=sizeOf(s);
-  tk.det+=z*3;tk.NH3+=z*0.08/(tk.vol*tk.level);// ölü çoğunlukla yavaş çözünen atığa döner; ani amonyak zinciri olmasın
+  tk.det+=z*3;tk.NH3+=z*0.08/(tk.vol*tk.level);
   tk.deaths[why]=(tk.deaths[why]||0)+1;S.stats.died++;
+  let dn=0;for(const k in tk.deaths)dn+=tk.deaths[k];
+  if(dn===2&&S.t-(tk.dWarnAt||-999)>=20){
+    tk.dWarnAt=S.t;
+    S.deathAlert={tk:tk.name,ti:S.tanks.indexOf(tk),why:OLDCAUSE[why]||why,n:dn,t:S.t};
+  }
+}
+function recordBest(S,s,bred){
+  const k=keyOf(s);if(!S.best)S.best={};if(!S.mastered)S.mastered={};
+  if(s.grade>(S.best[k]||0))S.best[k]=r2(s.grade);
+  if(bred&&s.grade>=0.8&&!S.mastered[k]){S.mastered[k]=1;S.money=r2(S.money+15);S.stats.earned=r2(S.stats.earned+15);
+    log(S,'log.mastery',{kind:{kn:k},money:{eur:15}},'good');}
 }
 function discover(S,k,bonus){
   if(S.found[k])return;S.found[k]=1;
@@ -261,11 +280,13 @@ function hatch(S,tk,m){
   n=Math.max(0,Math.min(n,Math.floor(popCap(tk)*1.1-tk.shrimp.length)));
   const f2=(m.c[0]!==m.c[1])||(f.c[0]!==f.c[1]);
   const mExp=morphOf(m),fExp=f.wt?'yabani':rawMorph(f.c),bothPure=!f2&&!m.wt&&!f.wt;
+  const pStr=(m.p[0]==='g'&&m.p[1]==='g')+(f.p[0]==='g'&&f.p[1]==='g');
   let nw=0;
   for(let i=0;i<n;i++){
     const c=[pick(m.c),pick(f.c)],p=[pick(m.p),pick(f.p)];
     if(R()<0.004)c[R()<0.5?0:1]=pick(ALLELES);
-    if(R()<0.004)p[R()<0.5?0:1]=R()<0.5?'r':'g';
+    if(R()<0.003)p[R()<0.5?0:1]=R()<0.78?'r':'g';
+    if(p[0]==='g'&&p[1]==='g'){const pen=pStr>=2?0.42:pStr===1?0.28:0.18;if(R()>=pen)p[0]='S';}
     const rm=rawMorph(c);let wt=0;
     if(PARENTS[rm]){
       const sameExp=(!m.wt&&mExp===rm)&&(!f.wt&&fExp===rm);
@@ -274,7 +295,7 @@ function hatch(S,tk,m){
     }
     const gBase=wt?clamp((m.grade+f.grade)*0.35+0.15+gauss()*0.06,0.18,0.55):clamp((m.grade+f.grade)/2+gauss()*0.07,0,1);
     const b=mk(S,{c,p,wt,grade:gBase,age:0,gen:Math.max(m.gen,f.gen)+1,pa:[m.id,f.id]});
-    tk.shrimp.push(b);const k=keyOf(b);discover(S,k,true);if(S.bred)S.bred[k]=1;if(b.grade>(S.stats.bestG||0))S.stats.bestG=b.grade;
+    tk.shrimp.push(b);const k=keyOf(b);discover(S,k,true);recordBest(S,b,true);if(S.bred)S.bred[k]=1;if(b.grade>(S.stats.bestG||0))S.stats.bestG=b.grade;
   }
   S.stats.born+=n;
   if(n){if(nw&&nw<n&&morphOf(m)!=='yabani')log(S,'log.hatchMix',{tank:tk.name,kind:{kn:keyOf(m)},n,w:nw,ti:S.tanks.indexOf(tk)},'joy');
@@ -333,7 +354,7 @@ function tankHour(S,tk,h,room,power){
   // plants
   const soil=SB&&SB.nut?left:0,nut=Math.min(1,(no3/V)/12+(nh3/V)*4+0.12+(SB?SB.nut:0)*soil),pmul=SB?(SB.life?1+(SB.plant-1)*left:SB.plant):0.7;
   let upt=0,pfrac=0,pmass=0;
-  for(const k in PLANTS){const P=PLANTS[k],m=tk.plants[k];if(m<=0)continue;const cap=P.cap*sc;pmass+=m;pfrac+=Math.min(1,m/cap)/4;
+  for(const k in PLANTS){const P=PLANTS[k],m=tk.plants[k];if(m<=0)continue;const cap=P.cap*sc;pmass+=m;pfrac=Math.min(1,pfrac+Math.min(1,m/cap)/4);
     // Büyüme toprakla ikiye katlanır; olgun bitki büyümese de besin çeker, gece de az miktarda.
     const L=k==='frog'?Lraw:Leff,base=m*P.g*P.up*nut;
     if(lit){const g=m*P.g*(0.4+L)*nut*Math.max(0,1-m/cap)*pmul;tk.plants[k]=m+g;upt+=g*P.up+base*(0.4+L)*0.4+m*0.02;}
@@ -414,19 +435,35 @@ function recFood(tk){if(!tk.shrimp.length)return tk.level>0.05&&!cycled(tk)&&tk.
 const WHO_N=13;
 // Yalnızca oyuncunun bildiği renkler; "stretch" = ulaşılabilir bir melez için uzun süreli sipariş
 function newOrder(S,stretch){
-  const has=k=>S.found[k]||S.found[k+'_r']||S.found[k+'_g'];
+  const has=k=>S.found[k]||S.found[k+'_r']||S.found[k+'_g'],rb=1+repBonus(S);
   if(stretch){const c=Object.keys(PARENTS).filter(k=>!has(k)&&PARENTS[k].some(has));if(!c.length)return null;
     const m=pick(c),qty=3+((R()*3)|0),minG=0.3;
-    return{id:S.nid++,m,rili:false,pat:'',minG,qty,stretch:true,pay:Math.round(MORPH[m].v*(0.45+1.4*0.35)*0.85*qty*2.6),until:S.t+24*(90+((R()*30)|0)),wk:'who.'+((R()*WHO_N)|0)};}
+    return{id:S.nid++,m,rili:false,pat:'',minG,qty,stretch:true,pay:Math.round(MORPH[m].v*(0.45+1.4*0.35)*0.85*qty*2.6*rb),until:S.t+24*(90+((R()*30)|0)),wk:'who.'+((R()*WHO_N)|0)};}
   const pool=Object.keys(MORPH).filter(k=>k!=='yabani'&&has(k));if(!pool.length)return null;
   const m=pick(pool),hasR=!!S.found[m+'_r'],hasG=!!S.found[m+'_g'];
-  const pat=(hasR&&R()<0.28)?'r':(hasG&&R()<0.28)?'g':'';
+  const pat=(hasR&&R()<0.28)?'r':(hasG&&R()<0.22)?'g':'';
   const rili=pat==='r';
   let best=0;for(const tk of S.tanks)for(const s of tk.shrimp)if(morphOf(s)===m&&s.grade>best)best=s.grade;
   const opts=[0.3,0.4,0.5,0.6,0.7].filter(g=>g<=Math.max(0.3,best+0.08));
   const minG=pick(opts),qty=2+((R()*5)|0);
   const unit=MORPH[m].v*(0.45+1.4*(minG+0.05))*(pat==='r'?1.6:pat==='g'?1.45:1)*0.85;
-  return{id:S.nid++,m,rili,pat,minG,qty,pay:Math.round(unit*qty*1.9),until:S.t+24*(12+((R()*14)|0)),wk:'who.'+((R()*WHO_N)|0)};
+  return{id:S.nid++,m,rili,pat,minG,qty,pay:Math.round(unit*qty*1.9*rb),until:S.t+24*(12+((R()*14)|0)),wk:'who.'+((R()*WHO_N)|0)};
+}
+/* ---------- annual shrimp show ---------- */
+function showScore(s){
+  const m=morphOf(s),pat=patOf(s);
+  const rar=m==='mor'?12:PARENTS[m]?8:m==='beyaz'?6:m==='yabani'?0:4;
+  const patB=pat==='g'?7:pat==='r'?6:0,genB=Math.min(5,(s.gen||0)*1.1);
+  return Math.min(100,Math.round(s.grade*62+(s.health/100)*16+rar+patB+genB));
+}
+function showState(S){
+  const day=Math.floor(S.t/24)+1,yr=Math.floor((day-1)/120)+1,diy=((day-1)%120)+1;
+  const open=diy>=50&&diy<=70,entered=S.showYr===yr;
+  const daysLeft=open?71-diy:0,waitDays=diy<50?50-diy:120-diy+50;
+  const cands=[];
+  for(const tk of S.tanks)for(const s of tk.shrimp)if(!s.bought&&s.age>=ADULT)cands.push({s,tk,sc:showScore(s)});
+  cands.sort((a,b)=>b.sc-a.sc);
+  return{open,yr,daysLeft,waitDays,entered,cands:cands.slice(0,12)};
 }
 /* ---------- milestones ---------- */
 const nColors=S=>Object.keys(MORPH).filter(k=>S.found[k]||S.found[k+'_r']||S.found[k+'_g']).length;
@@ -464,8 +501,10 @@ function daily(S){
   for(const o of S.orders)if(o.until<=S.t)log(S,'log.missed',{who:whoP(o)});
   S.orders=S.orders.filter(o=>o.until>S.t);
   const reg=S.orders.filter(o=>!o.stretch).length;
-  if(reg<3&&R()<0.45){const o=newOrder(S);if(o)S.orders.push(liveWho(o));}
-  if(day>20&&!S.orders.some(o=>o.stretch)&&R()<0.05){const o=newOrder(S,true);if(o){S.orders.push(liveWho(o));log(S,'log.stretch',{who:whoP(o),color:{kn:o.m},n:Math.round((o.until-S.t)/24)},'good');}}
+  if(reg<3&&R()<0.45+repStars(S)*0.04){const o=newOrder(S);if(o)S.orders.push(liveWho(o));}
+  if(day>20&&!S.orders.some(o=>o.stretch)&&R()<0.05+repStars(S)*0.01){const o=newOrder(S,true);if(o){S.orders.push(liveWho(o));log(S,'log.stretch',{who:whoP(o),color:{kn:o.m},n:Math.round((o.until-S.t)/24)},'good');}}
+  const diy=((day-1)%120)+1,yr=Math.floor((day-1)/120)+1;
+  if(diy===50)log(S,'log.showOpen',{yr},'good');
   if(S.flags&&!S.flags.rescue&&S.money<7&&!nShrimp(S)){S.flags.rescue=1;log(S,'log.rescue',null,'good');}
   for(const tk of S.tanks){
     const sc=tk.vol/20,dm=tk.dem||0,wi=Math.min(3,tk.waste/Math.max(WFLOOR*sc,dm*24*0.4));tk.wi=wi;tk.waste=0;
@@ -578,18 +617,18 @@ const A={
   buyUp(S,k){const u=UPG[k];if(!u)return er('');if(S.up[k])return er(tt('act.upOwned'));
     if(!spend(S,u.price))return er(tt('act.noMoney'));S.up[k]=1;return ok(tt('act.upBuilt',{item:u.n}));},
   rescue(S,tk){if(!S.flags||S.flags.rescue!==1)return er('');S.flags.rescue=2;
-    for(const sex of['F','M']){const s=mk(S,{sex,c:['W',pick(['R','Y','B','K','N','W'])],p:['S',R()<0.18?'r':R()<0.22?'g':'S'],grade:0.25+R()*0.05,age:55+R()*10,sad:sex==='F'?1:0,gen:0,bought:true});tk.shrimp.push(s);discover(S,keyOf(s),false);}
+    for(const sex of['F','M']){const s=mk(S,{sex,c:['W',pick(['R','Y','B','K','N','W'])],p:['S',R()<0.16?'r':R()<0.04?'g':'S'],grade:0.25+R()*0.05,age:55+R()*10,sad:sex==='F'?1:0,gen:0,bought:true});tk.shrimp.push(s);discover(S,keyOf(s),false);recordBest(S,s,false);}
     S.inv.food=Math.max(S.inv.food,5);return ok(tt('act.rescue',{tank:tk.name}));},
   buyRO(S){if(S.ro)return er(tt('act.roOwned'));if(!spend(S,110))return er(tt('act.noMoney'));S.ro=true;S.src='ro';return ok(tt('act.ro'));},
   buyShrimp(S,tk,oi,qty){if(tk.level<0.05)return er(tt('act.noWater'));const o=OFFERS[oi],c=r2(offerPrice(o)*qty);if(!spend(S,c))return er(tt('act.noMoney'));if(S.flags)S.flags.bought=1;
     const L=LETTER[o.k],op=o.r?'r':o.st?'g':'';
     for(let i=0;i<qty;i++){
       const c2=o.k==='yabani'?['W',R()<0.5?pick(['R','Y','B','K','N']):'W']:[L,L];
-      const p=o.r?['r','r']:o.st?['g','g']:['S',R()<0.16?'r':R()<0.2?'g':'S'];
+      const p=o.r?['r','r']:o.st?['g','g']:['S',R()<0.16?'r':R()<0.04?'g':'S'];
       const sex=R()<0.5?'F':'M';
       const s=mk(S,{sex,c:c2,p,grade:clamp(o.g+gauss()*0.05,0,1),age:50+R()*40,sad:sex==='F'&&R()<0.45?1:0,gen:0,bought:true});
       s.health=Math.max(5,90-Math.abs(tk.T-23)*1.5-Math.abs(tds(tk)-220)/220*25);
-      tk.shrimp.push(s);discover(S,keyOf(s),false);}
+      tk.shrimp.push(s);discover(S,keyOf(s),false);recordBest(S,s,false);}
     if(S.flags&&!S.flags.firstOrder&&o.k!=='yabani'){S.flags.firstOrder=1;
       S.orders.push(liveWho({id:S.nid++,m:o.k,rili:!!o.r,pat:op,minG:0,qty:1,pay:Math.round(offerPrice(o)*1.6),until:S.t+24*30,wk:'who.ayse',first:true}));}
     return ok(tt('act.shrimpBought',{n:qty,kind:keyName(o.k+(op?'_'+op:'')),tank:tk.name}));},
@@ -610,8 +649,23 @@ const A={
     if(c.length<o.qty)return er(tt('act.orderShort',{have:c.length,need:o.qty})+(nb?tt('act.orderBought',{n:nb}):''));
     c.sort((a,b)=>(a[1].ber-b[1].ber)||(a[1].grade-b[1].grade));
     for(const[tk,s]of c.slice(0,o.qty)){const i=tk.shrimp.indexOf(s);if(i>=0)tk.shrimp.splice(i,1);}
+    const oldSt=repStars(S);S.rep=Math.min(5,r2((S.rep||0)+(o.stretch?0.75:0.35)));
     S.money=r2(S.money+o.pay);S.stats.earned+=o.pay;S.stats.sold+=o.qty;S.stats.orders=(S.stats.orders||0)+1;S.orders=S.orders.filter(x=>x!==o);
-    return ok(tt('act.delivered',{money:eur(o.pay)}));}
+    if(repStars(S)>oldSt)log(S,'log.repUp',{n:repStars(S)},'good');
+    return ok(tt('act.delivered',{money:eur(o.pay)}));},
+  enterShow(S,sid){
+    const st=showState(S);if(!st.open||st.entered)return er('');
+    let found=null;for(const tk of S.tanks){const s=tk.shrimp.find(x=>x.id===sid);if(s){found=s;break;}}
+    if(!found||found.bought||found.age<ADULT)return er('');
+    const sc=showScore(found),tier=sc>=85?1:sc>=70?2:sc>=55?3:0;
+    const prize=[15,150,80,40][tier],rg=[0.1,0.8,0.5,0.3][tier];
+    const oldSt=repStars(S);S.rep=Math.min(5,r2((S.rep||0)+rg));
+    S.showYr=st.yr;if(!Array.isArray(S.cups))S.cups=[];
+    const cup={yr:st.yr,tier,sc,k:keyOf(found),strain:strainOf(found),g:r2(found.grade)};
+    S.cups.unshift(cup);S.money=r2(S.money+prize);S.stats.earned=r2(S.stats.earned+prize);
+    log(S,'log.showResult',{yr:st.yr,sc,money:{eur:prize}},'good');
+    if(repStars(S)>oldSt)log(S,'log.repUp',{n:repStars(S)},'good');
+    const r=ok(tt('act.showDone',{sc,money:eur(prize)}));r.cup=cup;r.prize=prize;return r;}
 };
 const orderPat=o=>o.pat!=null?o.pat:(o.rili?'r':'');
 const orderMatch=(o,s,any)=>(any||o.first||!s.bought)&&morphOf(s)===o.m&&patOf(s)===orderPat(o)&&s.grade>=o.minG&&s.age>=ADULT&&s.health>=50;
@@ -619,5 +673,5 @@ const canRescue=S=>!!(S.flags&&S.flags.rescue===1);
 
 return{MORPH,COMBO,RECIPE,logText,whoName,causeName,stageName,FILTERS,LIGHTS,GEAR,PLANTS,CONS,TANKS,OFFERS,UPG,PARENTS,MS,ADULT,BABY,
   newGame,migrate,stepHour,roomTemp,rawMorph,morphOf,isRili,isStripe,patOf,isCarrier,keyOf,keyName,tradeName,strainOf,gradeName,stage,sizeOf,price,offerPrice,tds,cycled,orderPat,orderMatch,act:A,eur,num,suf,
-  plantFrac,SUBS,DECOR,BGS,subPrice:(tk,k)=>r2(SUBS[k].price*tk.vol/20),recFood,bioCap:bioCapOf,filterCap,stressAlert,maxTanks,checkMs,canRescue,nShrimp};
+  plantFrac,SUBS,DECOR,BGS,subPrice:(tk,k)=>r2(SUBS[k].price*tk.vol/20),recFood,bioCap:bioCapOf,filterCap,stressAlert,maxTanks,checkMs,canRescue,nShrimp,repStars,repBonus,showScore,showState};
 })();

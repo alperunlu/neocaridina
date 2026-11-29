@@ -162,6 +162,11 @@ I18N.add({
     'boot.recNoBak': 'Kullanılabilir bir yedek bulunamadı.',
     'boot.loadBak': 'Yedeği yükle',
     'boot.newGame': 'Yeni oyun başlat',
+    'hud.rep': 'İtibar yıldızları',
+    'alert.deathsTitle': 'Ardışık Kayıp Uyarısı!',
+    'alert.deathsBody': '{tank} içinde bugün üst üste {n}. karides öldü (olası neden: {cause}). Su değerlerini kontrol et!',
+    'alert.inspect': 'Tankı İncele',
+    'alert.ok': 'Tamam',
   },
 
   en: {
@@ -332,6 +337,11 @@ I18N.add({
     'boot.recNoBak': 'No usable backup was found.',
     'boot.loadBak': 'Load backup',
     'boot.newGame': 'Start a new game',
+    'hud.rep': 'Reputation stars',
+    'alert.deathsTitle': 'Back-to-Back Losses!',
+    'alert.deathsBody': '{tank} just lost its #{n} shrimp today (likely cause: {cause}). Check your water parameters!',
+    'alert.inspect': 'Inspect Tank',
+    'alert.ok': 'OK',
   },
 
   nl: {
@@ -503,5 +513,10 @@ I18N.add({
     'boot.recNoBak': 'Er is geen bruikbare back-up gevonden.',
     'boot.loadBak': 'Back-up laden',
     'boot.newGame': 'Nieuw spel starten',
+    'hud.rep': 'Reputatiesterren',
+    'alert.deathsTitle': 'Opeenvolgende Sterfte!',
+    'alert.deathsBody': 'In {tank} is vandaag al garnaal #{n} gestorven (vermoedelijke oorzaak: {cause}). Controleer snel je waterwaarden!',
+    'alert.inspect': 'Bak Bekijken',
+    'alert.ok': 'OK',
   },
 });

@@ -52,16 +52,19 @@ function renderHUD(){const tk=T();
   syncMoney();
   const hr=S.t%24,day=hr>=6&&hr<20;
   const rt=SIM.num(SIM.roomTemp(S),0)+'°';const wx=S.ev.out>0?[ic('bolt'),t('hud.wx.out'),'⚡']:S.ev.heat>0?[ic('therm'),t('hud.wx.heat'),rt]:S.ev.cold>0?[ic('therm'),t('hud.wx.cold'),rt]:[ic('therm'),t('hud.wx.room'),rt];
-  const key=[I18N.lang,dayOf(S.t),hr,wx[1]+wx[2],speed,tk.id,tk.name,tk.shrimp.length,S.tanks.length].join('|');
+  const st=SIM.repStars(S),rb=Math.round(SIM.repBonus(S)*100);
+  const key=[I18N.lang,dayOf(S.t),hr,wx[1]+wx[2],speed,st,tk.id,tk.name,tk.shrimp.length,S.tanks.length].join('|');
   if(key!==hudCache){hudCache=key;
+    const stEl=$('stars');if(stEl){let sh='';for(let i=0;i<5;i++)sh+=`<svg class="ic ${i<st?'on':'off'}" viewBox="0 0 24 24" aria-hidden="true">${IC.star}</svg>`;
+      sh+=`<span class="n">${st}/5</span>`;stEl.innerHTML=sh;stEl.title=t('orders.repInfo',{n:st,p:rb});}
     $('dIcon').innerHTML=ic(day?'sun':'moon',day?'':'color:#6f7fb8');
     $('day').textContent=t('hud.day',{n:dayOf(S.t)});$('dsub').innerHTML=`${season(S.t)} · ${hh(S.t)}<span class="yr"> · ${t('hud.year',{n:yearOf(S.t)})}</span>`;
     $('wx').innerHTML=wx[0]+`<span><span class="w1">${wx[1]} · </span>${wx[2]}</span>`;$('wx').classList.toggle('ev',S.ev.out>0||S.ev.heat>0||S.ev.cold>0);$('wx').title=wx[1]+': '+wx[2];
     document.querySelectorAll('#speed button').forEach(b=>{const on=+b.dataset.s===speed;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
     $('tankName').textContent=t('hud.tank',{tank:tk.name,vol:tk.vol,n:tk.shrimp.length});
     $('tPrev').style.display=$('tNext').style.display=S.tanks.length>1?'':'none';$('tankPill').classList.toggle('one',S.tanks.length<2);}
-  // Uyarı/alarm yok: suyun ve karideslerin durumunu oyuncu kendisi keşfeder (test, tank paneli).
   if(key!==hudCacheM){hudCacheM=key;
+    document.querySelectorAll('.mStars').forEach(e=>{e.innerHTML=ic('star')+`<span>${st}</span>`;e.title=t('orders.repInfo',{n:st,p:rb});});
     document.querySelectorAll('.jDIcon').forEach(e=>e.innerHTML=ic(day?'sun':'moon',day?'':'color:#6f7fb8'));
     document.querySelectorAll('.jDay').forEach(e=>e.textContent=t('hud.day',{n:dayOf(S.t)}));
     document.querySelectorAll('.jTime').forEach(e=>e.textContent=`${hh(S.t)} · ${S.ev.out>0?'⚡ '+t('hud.wx.outShort'):S.ev.heat>0?'🔥 '+rt:S.ev.cold>0?'❄ '+rt:rt}`);

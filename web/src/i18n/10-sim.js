@@ -144,6 +144,14 @@ tr:{
   'act.orderShort':'Uygun karides yetmiyor ({have}/{need}).',
   'act.orderBought':' Mağazadan alınan {n} karides sayılmaz: müşteriler senin yetiştirdiklerini istiyor.',
   'act.delivered':'Sipariş teslim edildi: {money} kazandın.',
+  'plant.marimo':'Marimo yosun topu','plant.marimo.d':'Kadifemsi yuvarlak yosun topu; bakımı çok kolaydır, yosunu frenler ve karideslere otlak olur.',
+  'plant.buce':'Bucephalandra','plant.buce.d':'Kök ve taşlara tutunan nadir epifit; su altında inci beyazı çiçek açar.',
+  'dec.cholla':'Cholla kaktüs odunu','dec.cholla.d':'Delikli doğal kaktüs iskeleti: yavrulara ve kabuk değiştirenlere kusursuz sığınak, bol biyofilm tutar.',
+  'log.repUp':'İtibarın {n} yıldıza yükseldi! Sipariş gelirleri ve sıklığı arttı.',
+  'log.mastery':'Painted ustalığı: {kind}! Koleksiyon ödülü {money}.',
+  'log.showOpen':'Yıl {yr} Karides Yarışması başladı! Günlük → Yarışma sekmesinden en iyi karidesinle katılabilirsin.',
+  'log.showResult':'Yıl {yr} Karides Yarışması: {sc} puanla {money} ödül kazandın!',
+  'act.showDone':'Jüri puanı {sc}/100 · Ödül {money}!'
 },
 en:{
   'sim.game':'Neocaridina: Shrimp Farm',
@@ -282,6 +290,14 @@ en:{
   'act.orderBought':' {n} shop-bought shrimp don\'t count: customers want ones you bred yourself.',
   'act.orderBought_one':' 1 shop-bought shrimp doesn\'t count: customers want ones you bred yourself.',
   'act.delivered':'Order delivered: you earned {money}.',
+  'plant.marimo':'Marimo moss ball','plant.marimo.d':'Velvety round algae ball: effortless to keep, slows algae and makes a favourite grazing spot.',
+  'plant.buce':'Bucephalandra','plant.buce.d':'Rare rheophyte that grips wood and stone, blooming pearl-white flowers underwater.',
+  'dec.cholla':'Cholla wood','dec.cholla.d':'Hollow perforated cactus skeleton: ideal shelter for babies and molting shrimp, rich in biofilm.',
+  'log.repUp':'Your reputation reached {n} stars! Order payouts and arrival rate increased.',
+  'log.mastery':'Painted mastery: {kind}! Collection bonus {money}.',
+  'log.showOpen':'Year {yr} Annual Shrimp Show is now open! Enter your best home-bred shrimp in Journal → Show.',
+  'log.showResult':'Year {yr} Shrimp Show: scored {sc} pts and won {money}!',
+  'act.showDone':'Judge score {sc}/100 · Prize {money}!'
 },
 nl:{
   'sim.game':'Neocaridina: Garnalenkwekerij',
@@ -422,5 +438,13 @@ nl:{
   'act.orderBought':' {n} gekochte garnalen tellen niet mee: klanten willen je eigen kweek.',
   'act.orderBought_one':' 1 gekochte garnaal telt niet mee: klanten willen je eigen kweek.',
   'act.delivered':'Bestelling geleverd: je verdiende {money}.',
+  'plant.marimo':'Marimo-mosbal','plant.marimo.d':'Fluweelzachte groene mosbal: heel makkelijk, remt algen en geeft volop graasplek.',
+  'plant.buce':'Bucephalandra','plant.buce.d':'Zeldzame epifyt op hout en steen die onder water parelwitte bloemetjes krijgt.',
+  'dec.cholla':'Cholla-hout','dec.cholla.d':'Hol, geperforeerd cactushout: veilige schuilplek voor jongen en vervellende garnalen vol biofilm.',
+  'log.repUp':'Je reputatie steeg naar {n} sterren! Bestellingen leveren meer op en komen vaker binnen.',
+  'log.mastery':'Painted-meesterschap: {kind}! Collectiebonus {money}.',
+  'log.showOpen':'De Garnalenshow van jaar {yr} is geopend! Doe mee met je beste eigen kweek via Dagboek → Show.',
+  'log.showResult':'Garnalenshow jaar {yr}: {sc} pnt en {money} gewonnen!',
+  'act.showDone':'Juryscore {sc}/100 · Prijs {money}!'
 }
 });

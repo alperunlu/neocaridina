@@ -40,7 +40,8 @@ const IC={
   pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
   p1:'<path d="M7 4.5v15l12-7.5z"/>',p2:'<path d="M3 5v14l9-7zM12 5v14l9-7z"/>',p3:'<path d="M1.5 6v12l7-6zM8.5 6v12l7-6zM15.5 6v12l7-6z"/>',
   auto:'<rect x="2.5" y="13" width="7" height="3.6" rx="1.8" fill="#c98a4b" transform="rotate(-18 6 14.8)"/><rect x="8.5" y="15.5" width="7" height="3.6" rx="1.8" fill="#b8763a" transform="rotate(10 12 17.3)"/><circle cx="17" cy="7.5" r="5" fill="#bfe3a9"/><path d="M14.7 7.6l1.7 1.7 3-3.2"/>',
-  egg:'<path d="M12 3c-3.5 0-6 5.5-6 10a6 6 0 0 0 12 0c0-4.5-2.5-10-6-10z" fill="#f3e3a3"/>'
+  egg:'<path d="M12 3c-3.5 0-6 5.5-6 10a6 6 0 0 0 12 0c0-4.5-2.5-10-6-10z" fill="#f3e3a3"/>',
+  trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#f6c552"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>'
 };
 const ic=(n,style)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${style?` style="${style}"`:''}>${IC[n]||''}</svg>`;
 

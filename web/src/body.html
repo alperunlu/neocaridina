@@ -4,6 +4,7 @@
   <div class="hl">
     <div class="row">
       <div class="pill" id="moneyPill" data-i18n-aria="hud.money" aria-label="Money"><span class="coin lg" aria-hidden="true">€</span><b id="money">0</b></div>
+      <div class="pill" id="stars" data-i18n-aria="hud.rep" aria-label="Reputation"></div>
     </div>
     <div class="row">
       <div class="pill" id="tankPill"><button id="tPrev" data-i18n-aria="hud.prevTank" aria-label="Previous tank"></button><span id="tankName"></span><button id="tNext" data-i18n-aria="hud.nextTank" aria-label="Next tank"></button></div>
@@ -21,7 +22,7 @@
 <div id="hudM">
   <div class="r1">
     <div class="pill mMoney" data-i18n-aria="hud.money" aria-label="Money"><span class="coin lg" aria-hidden="true">€</span><b class="jMoney">0</b></div>
-    <div class="pill mDate"><span class="jDIcon" aria-hidden="true"></span><span style="min-width:0"><span class="dl"><b class="jDay"></b></span><small class="tRow"><span class="jTime"></span></small></span></div>
+    <div class="pill mDate"><span class="jDIcon" aria-hidden="true"></span><span style="min-width:0"><span class="dl"><b class="jDay"></b><span class="mStars"></span></span><small class="tRow"><span class="jTime"></span><span class="mStars mStarsS"></span></small></span></div>
     <div class="pill mSpd" role="group" data-i18n-aria="hud.speedGroup" aria-label="Game speed"><button id="spdP" aria-label="Pause"></button><button id="spdC" aria-label="Speed"></button></div>
     <button class="rbtn" id="gearBtn" data-i18n-aria="hud.settings" aria-label="Settings"></button>
   </div>
@@ -47,6 +48,7 @@
   <div id="mBody"></div>
 </section>
 <div id="cele" hidden role="status" aria-live="assertive"><canvas aria-hidden="true"></canvas><div class="cb"><div class="cbI" aria-hidden="true"></div><h3></h3><p></p><small data-i18n="hud.celeTap">Tap to continue</small></div></div>
+<div id="deathPop" hidden role="alertdialog" aria-modal="true" aria-labelledby="dpTitle"></div>
 <section id="title" hidden role="dialog" aria-modal="true" aria-labelledby="ttlName">
   <div class="tCol">
     <header class="tLogo">
