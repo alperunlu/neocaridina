@@ -568,15 +568,34 @@ b,strong{font-weight:700}
 
 /* günlükte iyi haberler (yavru, yumurta) yeşil ve küçük bir yumurta simgesiyle */
 .log li.joy{color:#2f5a20;font-weight:700}.log li.joy .ic{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
-/* Zen / Makro fotoğraf modu */
+/* Zen / Makro fotoğraf modu — Leica Karanlık Oda teması */
 body.zenOn #hud,body.zenOn #hudM,body.zenOn #dockWrap,body.zenOn #selCard{opacity:0;pointer-events:none;transition:opacity .22s ease}
-#zenBar{position:fixed;left:50%;bottom:calc(var(--sb) + 16px);transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:8px;
-  background:rgba(247,243,234,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid var(--line);border-radius:999px;
-  padding:6px 8px 6px 14px;box-shadow:var(--sh);max-width:calc(100% - 24px)}
+#zenBar{position:fixed;left:50%;bottom:calc(var(--sb) + 16px);transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:10px;
+  background:rgba(12,19,18,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid #2b3e3a;border-radius:14px;
+  padding:8px 10px 8px 14px;box-shadow:0 14px 36px rgba(0,0,0,.45);max-width:calc(100% - 20px);color:#faf6ec}
 #zenBar[hidden]{display:none}
-#zenCap{font:700 13px/1.2 var(--disp);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
-#zenBar .btn{display:inline-flex;align-items:center;gap:5px}
+#zenCap{display:flex;align-items:center;gap:9px;min-width:0;overflow:hidden}
+#zenCap .zLogo{width:24px;height:18px;flex:none;display:block}#zenCap .zLogo svg{width:100%;height:100%;display:block}
+#zenCap .zBrand{font:700 15px/1 Georgia,"Zilla Slab",serif;color:#faf6ec;letter-spacing:-.01em;flex:none}
+#zenCap .zDiv{width:1px;height:14px;background:rgba(217,178,95,.5);flex:none}
+#zenCap .zSub{font:600 12.5px/1.2 var(--body);color:#96ada7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+#zenCap .zExif{font:600 11.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c8d6d1;white-space:nowrap;margin-left:4px;font-variant-numeric:tabular-nums}
+#zenCap .zSt{font-style:normal;color:#e7be5a;margin-left:4px}#zenCap .zSt s{text-decoration:none;opacity:.28}
+#zenBar .btn{display:inline-flex;align-items:center;gap:5px;flex:none}
+#zenBar #zenSnap{background:#e7be5a;color:#141d1b;border-color:#d3a843}
+#zenBar #zenExit{background:rgba(255,248,234,.08);color:#dce6e2;border-color:rgba(255,248,234,.18)}
 #zenBar .btn .ic{width:17px;height:17px}
+@media(max-width:680px){#zenCap .zExif{display:none}#zenCap .zSub{max-width:130px}}
+#zenShot{position:fixed;inset:0;z-index:45;background:rgba(6,11,10,.76);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:20px;animation:zsIn .18s ease-out}
+@keyframes zsIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+#zenShot .zsCard{max-width:min(820px,92vw);display:flex;flex-direction:column;align-items:center;gap:12px}
+#zenShot img{max-width:100%;max-height:76vh;width:auto;height:auto;display:block;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+#zenShot .zsAct{display:flex;align-items:center;gap:10px;background:rgba(12,19,18,.94);border:1px solid #2b3e3a;padding:6px 10px 6px 14px;border-radius:999px;color:#faf6ec}
+#zenShot .zsMsg{font:600 13px/1.2 var(--body);color:#c8d6d1}
+#zenShot .zsAct a.btn{text-decoration:none;background:#e7be5a;color:#141d1b;border-color:#d3a843;display:inline-flex;align-items:center;gap:5px}
+#zenShot .zsAct a.btn .ic{width:16px;height:16px}
+#zenShot .zsClose{background:rgba(255,248,234,.08);color:#dce6e2;border-color:rgba(255,248,234,.18);min-width:32px;padding:0 10px;font-size:18px;line-height:1}
 /* Zilla Slab rakamları varsayılan olarak eski stil; sayılar düz hizalı olsun */
 body,h1,h2,h3,h4,b{font-variant-numeric:lining-nums}
 

@@ -848,15 +848,58 @@ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,0.07,6,32),M.ring);ring.ro
 
 /* ---------- camera orbit ---------- */
 const cam={th:0.35,ph:1.12,r:78,zr:78,tgt:new V3(0,11,0),off:0,vth:0,vph:0,sth:0,sph:0,idle:0,sway:0};let userZoom=false,camGoal=null,followId=null,zenOn=false;const LAY={frac:0.7,off:0};let layoutT=0;
-let zenLogo=null;
-function warmZenLogo(){if(zenLogo||typeof LOGO==='undefined')return;zenLogo=new Image();
-  zenLogo.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LOGO.replace('<svg ','<svg width="192" height="140" '));}
+let zenLogo=null,zenLogoReady=false;
+function warmZenLogo(cb){
+  if(typeof LOGO==='undefined'){if(cb)cb();return;}
+  if(!zenLogo){
+    zenLogo=new Image();
+    zenLogo.onload=()=>{zenLogoReady=true;if(cb)cb();};
+    zenLogo.onerror=()=>{if(cb)cb();};
+    zenLogo.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LOGO.replace('<svg ','<svg width="240" height="175" '));
+    return;
+  }
+  if(zenLogoReady||(zenLogo.complete&&zenLogo.naturalWidth>0)){zenLogoReady=true;if(cb)cb();}
+  else if(cb)zenLogo.addEventListener('load',()=>cb(),{once:true});
+}
+setTimeout(()=>warmZenLogo(),30);
 function rRect2D(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function fitTxt2D(ctx,str,maxW){if(maxW<=0)return '';if(ctx.measureText(str).width<=maxW)return str;
+  let n=str.length;while(n>1&&ctx.measureText(str.slice(0,n)+'\u2026').width>maxW)n--;return str.slice(0,n)+'\u2026';}
+function zenMeta(tk){
+  const s=followId!=null?tk.shrimp.find(x=>x.id===followId):null;
+  let bestG=0;const seen=[],strains=[];
+  for(let i=0;i<tk.shrimp.length;i++){
+    const x=tk.shrimp[i];if(x.grade>bestG)bestG=x.grade;
+    const st=SIM.strainOf(x),ix=seen.indexOf(st);
+    if(ix<0){seen.push(st);strains.push({n:st,g:x.grade});}else if(x.grade>strains[ix].g)strains[ix].g=x.grade;
+  }
+  strains.sort((a,b)=>b.g-a.g);
+  const cleanN=n=>strains.length>1?n.replace(/\s*\([^)]*\)/g,''):n;
+  const sub=s?(SIM.strainOf(s).replace(/\s*\([^)]*\)/g,'')+' \u00b7 '+SIM.gradeName(s.grade)+' (F'+(s.gen||0)+')')
+    :strains.length?(strains.slice(0,2).map(x=>cleanN(x.n)).join(' & ')+' \u00b7 '+tk.vol+' L')
+    :(tk.name+' \u00b7 '+tk.vol+' L');
+  const gRef=s?s.grade:bestG;
+  const sTier=tk.shrimp.length?(gRef>=0.8?3:gRef>=0.55?2:1):0;
+  const tier=Math.max(1,s?sTier:Math.max(sTier,Math.min(3,SIM.repStars(S))));
+  const tdsV=Math.round(isFinite(tk.TDS)&&tk.TDS>0?tk.TDS:SIM.tds(tk));
+  const exif=SIM.num(tk.T,1)+'\u00b0C \u00b7 pH '+SIM.num(tk.pH,1)+' \u00b7 TDS '+tdsV;
+  return{sub,tier,exif};
+}
+function closeZenShot(){const el=$('zenShot');if(el)el.remove();}
+function showZenShot(dataUrl,caption){
+  closeZenShot();
+  const wrap=document.createElement('div');wrap.id='zenShot';
+  wrap.innerHTML='<div class="zsCard"><img alt="'+esc(caption)+'"/><div class="zsAct"><span class="zsMsg">'+esc(t('zen.saved'))+'</span><a class="btn sm" download="neocaridina.png">'+ic('photo')+esc(t('zen.snap'))+'</a><button type="button" class="btn ghost sm zsClose">\u00d7</button></div></div>';
+  wrap.querySelector('img').src=dataUrl;
+  wrap.querySelector('a').href=dataUrl;
+  wrap.addEventListener('click',e=>{if(e.target===wrap||e.target.closest('.zsClose'))closeZenShot();});
+  document.body.appendChild(wrap);
+}
 function syncZenUI(){const bar=$('zenBar');if(!bar)return;document.body.classList.toggle('zenOn',zenOn);bar.hidden=!zenOn;
-  if(!zenOn)return;
+  if(!zenOn){closeZenShot();return;}
   warmZenLogo();
-  const s=followId!=null?T().shrimp.find(x=>x.id===followId):null;
-  $('zenCap').textContent=s?(SIM.keyName(SIM.keyOf(s))+' · '+SIM.strainOf(s)):(T().name+' · '+T().vol+' L');
+  const m=zenMeta(T()),stOn='\u2605'.repeat(m.tier),stOff='\u2605'.repeat(3-m.tier);
+  $('zenCap').innerHTML='<span class="zLogo">'+LOGO+'</span><b class="zBrand">Neocaridina</b><i class="zDiv"></i><span class="zSub">'+esc(m.sub)+'</span><span class="zExif">'+esc(m.exif)+' <em class="zSt">'+stOn+(stOff?'<s>'+stOff+'</s>':'')+'</em></span>';
   $('zenSnap').innerHTML=ic('photo')+esc(t('zen.snap'));
   $('zenExit').textContent=t('zen.exit');}
 function camZen(on){const next=on==null?!zenOn:!!on;if(next===zenOn){syncZenUI();return;}
@@ -865,56 +908,100 @@ function camZen(on){const next=on==null?!zenOn:!!on;if(next===zenOn){syncZenUI()
   syncZenUI();}
 function camFollow(id){if(ROOM.on){ROOM.on=false;ROOM.tgt=null;}followId=id;zenOn=true;closePop&&closePop();if(ui.modal)closeModal();selId=null;renderSel();
   userZoom=true;cam.zr=11.5;camGoal={ph:1.28,th:cam.th};cam.vth=cam.vph=0;syncZenUI();}
-/* Leica darkroom EXIF frame export */
+/* Leica darkroom EXIF frame export (1:1 proportions with mockup) */
 function capturePhoto(){
-  warmZenLogo();
+  if(!zenLogoReady&&!(zenLogo&&zenLogo.complete&&zenLogo.naturalWidth>0)){warmZenLogo(()=>renderLeicaPhoto());return;}
+  renderLeicaPhoto();
+}
+function renderLeicaPhoto(){
   renderer.render(scene,camera);
   const iw=canvas.width,ih=canvas.height;if(!iw||!ih)return;
-  const sc=Math.max(1,Math.min(iw,ih)/760),tk=T();
-  const pad=Math.round(14*sc),barH=Math.round(58*sc),rad=Math.round(9*sc),W=iw+pad*2,H=ih+pad+barH;
+  const tk=T(),m=zenMeta(tk),portrait=iw<ih*0.88;
+  const ref=portrait?Math.round(iw*1.25):iw;
+  const pad=Math.max(14,Math.round(ref*0.025));
+  const barH=portrait?Math.max(78,Math.round(ref*0.148)):Math.max(52,Math.round(ref*0.104));
+  const outR=Math.round(ref*0.026),inR=Math.round(ref*0.014),W=iw+pad*2,H=ih+pad+barH;
   const out=document.createElement('canvas');out.width=W;out.height=H;
   const ctx=out.getContext('2d');
+
+  // Rounded Leica darkroom card body (#0C1312)
+  ctx.save();rRect2D(ctx,0,0,W,H,outR);ctx.clip();
   ctx.fillStyle='#0C1312';ctx.fillRect(0,0,W,H);
-  ctx.save();rRect2D(ctx,pad,pad,iw,ih,rad);ctx.clip();
-  try{ctx.filter='contrast(1.06) saturate(1.10)';}catch(_){}
+
+  // Inner rounded photo window + contrast/saturation film grade + optical vignette
+  ctx.save();rRect2D(ctx,pad,pad,iw,ih,inR);ctx.clip();
+  try{ctx.filter='contrast(1.09) saturate(1.14)';}catch(_){}
   ctx.drawImage(canvas,pad,pad,iw,ih);
   try{ctx.filter='none';}catch(_){}
-  const rg=ctx.createRadialGradient(pad+iw/2,pad+ih/2,Math.hypot(iw,ih)*0.30,pad+iw/2,pad+ih/2,Math.hypot(iw,ih)*0.56);
-  rg.addColorStop(0,'rgba(6,12,11,0)');rg.addColorStop(1,'rgba(6,12,11,0.38)');
-  ctx.fillStyle=rg;ctx.fillRect(pad,pad,iw,ih);ctx.restore();
-  ctx.strokeStyle='rgba(255,248,234,0.10)';ctx.lineWidth=Math.max(1,1.2*sc);rRect2D(ctx,pad,pad,iw,ih,rad);ctx.stroke();
+  const rg=ctx.createRadialGradient(pad+iw/2,pad+ih/2,Math.hypot(iw,ih)*0.28,pad+iw/2,pad+ih/2,Math.hypot(iw,ih)*0.54);
+  rg.addColorStop(0,'rgba(6,12,11,0)');rg.addColorStop(1,'rgba(6,12,11,0.44)');
+  ctx.fillStyle=rg;ctx.fillRect(pad,pad,iw,ih);
+  ctx.restore();
+  ctx.strokeStyle='rgba(217,178,95,0.22)';ctx.lineWidth=Math.max(1.2,ref*0.002);rRect2D(ctx,pad,pad,iw,ih,inR);ctx.stroke();
 
-  const s=followId!=null?tk.shrimp.find(x=>x.id===followId):null;
-  const sub=s?(SIM.keyName(SIM.keyOf(s))+' · '+SIM.strainOf(s)+' (F'+(s.gen||0)+')'):(tk.name+' · '+tk.vol+' L');
-  const cy=ih+pad+barH*0.50;
+  // Bottom Leica EXIF footer
   ctx.textBaseline='middle';
-  let lx=pad+Math.round(6*sc);
-  if(zenLogo&&zenLogo.complete&&zenLogo.naturalWidth>0){
-    const lw=Math.round(34*sc),lh=Math.round(25*sc);
-    ctx.drawImage(zenLogo,lx,Math.round(cy-lh/2),lw,lh);lx+=lw+Math.round(10*sc);}
-  ctx.fillStyle='#FAF6EC';ctx.font=`700 ${Math.round(20*sc)}px "Zilla Slab", Georgia, serif`;
-  const title='Neocaridina';ctx.fillText(title,lx,cy);
-  lx+=ctx.measureText(title).width+Math.round(13*sc);
-  ctx.fillStyle='rgba(217,178,95,0.48)';ctx.fillRect(lx,Math.round(cy-8*sc),Math.max(1,Math.round(1.4*sc)),Math.round(16*sc));
-  lx+=Math.round(13*sc);
+  const title='Neocaridina',sOn='\u2605'.repeat(m.tier),sOff='\u2605'.repeat(3-m.tier);
+  const fTitle=Math.round(ref*0.034),fSub0=Math.round(ref*0.024),fExif=Math.round(ref*0.0205),fStar=Math.round(ref*0.022);
+  const inX=Math.round(ref*0.012);
 
-  let rx=W-pad-Math.round(6*sc);
-  const tier=s?(s.grade>=0.8?3:s.grade>=0.55?2:1):SIM.repStars(S);
-  const stars=tier>0?'★'.repeat(tier):'';
-  ctx.textAlign='right';
-  if(stars){ctx.fillStyle='#E7BE5A';ctx.font=`700 ${Math.round(13.5*sc)}px system-ui, sans-serif`;ctx.fillText(stars,rx,cy);rx-=ctx.measureText(stars).width+Math.round(10*sc);}
-  const exif=W<640*sc?`${SIM.num(tk.T,1)}°C · pH ${SIM.num(tk.pH,1)}`:`${SIM.num(tk.T,1)}°C · pH ${SIM.num(tk.pH,1)} · TDS ${Math.round(tk.TDS)}`;
-  ctx.fillStyle='#C8D6D1';ctx.font=`600 ${Math.round(13*sc)}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-  ctx.fillText(exif,rx,cy);
-  const maxSubR=rx-ctx.measureText(exif).width-Math.round(18*sc);
-  ctx.textAlign='left';
-  if(maxSubR-lx>40*sc){ctx.save();ctx.beginPath();ctx.rect(lx,ih+pad,maxSubR-lx,barH);ctx.clip();
-    ctx.fillStyle='#96ADA7';ctx.font=`600 ${Math.round(14*sc)}px "Nunito", system-ui, sans-serif`;ctx.fillText(sub,lx,cy);ctx.restore();}
+  if(!portrait){
+    const cy=ih+pad+barH*0.50;
+    let lx=pad+inX;
+    if(zenLogo&&zenLogo.complete&&zenLogo.naturalWidth>0){
+      const lw=Math.round(ref*0.056),lh=Math.round(lw*0.73);
+      ctx.drawImage(zenLogo,lx,Math.round(cy-lh/2),lw,lh);lx+=lw+Math.round(ref*0.020);}
+    ctx.textAlign='left';ctx.fillStyle='#FAF6EC';ctx.font='700 '+fTitle+'px Georgia, "Zilla Slab", "Times New Roman", serif';
+    ctx.fillText(title,lx,cy);lx+=ctx.measureText(title).width+Math.round(ref*0.022);
+    const divH=Math.round(ref*0.033);
+    ctx.fillStyle='rgba(217,178,95,0.52)';ctx.fillRect(lx,Math.round(cy-divH/2),Math.max(1.5,Math.round(ref*0.0025)),divH);
+    lx+=Math.round(ref*0.022);
 
-  const dataUrl=out.toDataURL('image/png'),caption='Neocaridina — '+sub;
+    let rx=W-pad-inX;
+    ctx.textAlign='right';ctx.font='700 '+fStar+'px system-ui, "Segoe UI Symbol", sans-serif';
+    if(sOff){ctx.fillStyle='rgba(231,190,90,0.28)';ctx.fillText(sOff,rx,cy);rx-=ctx.measureText(sOff).width;}
+    if(sOn){ctx.fillStyle='#E7BE5A';ctx.fillText(sOn,rx,cy);rx-=ctx.measureText(sOn).width;}
+    rx-=Math.round(ref*0.018);
+
+    ctx.fillStyle='#C8D6D1';ctx.font='600 '+fExif+'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(m.exif,rx,cy);
+    const maxSubW=rx-ctx.measureText(m.exif).width-Math.round(ref*0.026)-lx;
+    if(maxSubW>ref*0.07){
+      ctx.textAlign='left';ctx.fillStyle='#96ADA7';
+      let fs=fSub0;ctx.font='600 '+fs+'px "M PLUS Rounded 1c", system-ui, sans-serif';
+      while(fs>Math.round(fSub0*0.72)&&ctx.measureText(m.sub).width>maxSubW){fs--;ctx.font='600 '+fs+'px "M PLUS Rounded 1c", system-ui, sans-serif';}
+      ctx.fillText(fitTxt2D(ctx,m.sub,maxSubW),lx,cy);
+    }
+  }else{
+    const y1=ih+pad+barH*0.34,y2=ih+pad+barH*0.72;
+    let lx=pad+inX,rx=W-pad-inX;
+    if(zenLogo&&zenLogo.complete&&zenLogo.naturalWidth>0){
+      const lw=Math.round(ref*0.052),lh=Math.round(lw*0.73);
+      ctx.drawImage(zenLogo,lx,Math.round(y1-lh/2),lw,lh);lx+=lw+Math.round(ref*0.018);}
+    ctx.textAlign='left';ctx.fillStyle='#FAF6EC';ctx.font='700 '+Math.round(fTitle*0.94)+'px Georgia, "Zilla Slab", "Times New Roman", serif';
+    ctx.fillText(title,lx,y1);
+    ctx.textAlign='right';ctx.font='700 '+fStar+'px system-ui, "Segoe UI Symbol", sans-serif';
+    if(sOff){ctx.fillStyle='rgba(231,190,90,0.28)';ctx.fillText(sOff,rx,y1);rx-=ctx.measureText(sOff).width;}
+    if(sOn){ctx.fillStyle='#E7BE5A';ctx.fillText(sOn,rx,y1);}
+
+    const rx2=W-pad-inX;
+    ctx.textAlign='right';ctx.fillStyle='#C8D6D1';ctx.font='600 '+Math.round(fExif*0.92)+'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(m.exif,rx2,y2);
+    const maxSubW=rx2-ctx.measureText(m.exif).width-Math.round(ref*0.022)-(pad+inX);
+    ctx.textAlign='left';ctx.fillStyle='#96ADA7';ctx.font='600 '+Math.round(fSub0*0.90)+'px "M PLUS Rounded 1c", system-ui, sans-serif';
+    ctx.fillText(fitTxt2D(ctx,m.sub,maxSubW),pad+inX,y2);
+  }
+
+  // Outer card #2B3E3A border so frame stands out on dark viewers too
+  const bw=Math.max(2,Math.round(ref*0.0035));
+  ctx.strokeStyle='#2B3E3A';ctx.lineWidth=bw;rRect2D(ctx,bw/2,bw/2,W-bw,H-bw,outR);ctx.stroke();
+  ctx.restore();
+
+  const dataUrl=out.toDataURL('image/png'),caption='Neocaridina \u2014 '+m.sub;
   sfx.tap();
   if(NATIVE){nativePost({t:'share',dataUrl,caption});toast(t('zen.saved'),'good');return;}
-  try{const a=document.createElement('a');a.href=dataUrl;a.download='neocaridina.png';a.click();toast(t('zen.saved'),'good');}catch(e){}
+  try{const a=document.createElement('a');a.href=dataUrl;a.download='neocaridina.png';a.click();}catch(e){}
+  showZenShot(dataUrl,caption);
 }
 function camPreset(ph,th){followId=null;if(ROOM.on){ROOM.on=false;ROOM.tgt=null;cam.tgt.set(0,G.H*0.36,0);}camGoal={ph,th};userZoom=false;cam.vth=cam.vph=0;layoutSoon();}
 // Underwater view: shrimp level right outside the glass; tap again to return to default
