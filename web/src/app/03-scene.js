@@ -627,9 +627,9 @@ function shrimpGeometry(){
     const g=new THREE.SphereGeometry(1,8,4);g.scale(len,0.028,wd);g.translate(-len*0.85,0,0);g.rotateY(ry);g.translate(X0+0.1,0.04,sz);push(g,1,(x)=>[0,clamp((X0+0.1-x)/0.52,0,1)]);}
   // rostrum
   {const g=new THREE.ConeGeometry(0.045,0.58,5);g.rotateZ(-Math.PI/2+0.12);g.translate(X0+LEN+0.19,0.23,0);push(g,0,()=>[1,0]);}
-  const upV=new V3(0,1,0),segD=new V3(),segQ=new THREE.Quaternion();
+  const upV=new V3(0,1,0),segD=new V3(),segQ=new THREE.Quaternion(),segM=new THREE.Matrix4();
   const legSeg=(p0,p1,r0,r1)=>{segD.subVectors(p1,p0);const L=segD.length();const g=new THREE.CylinderGeometry(r1,r0,L,4);
-    g.translate(0,L/2,0);segQ.setFromUnitVectors(upV,segD.normalize());g.applyQuaternion(segQ);g.translate(p0.x,p0.y,p0.z);return g;};
+    g.translate(0,L/2,0);segQ.setFromUnitVectors(upV,segD.normalize());segM.makeRotationFromQuaternion(segQ);g.applyMatrix4(segM);g.translate(p0.x,p0.y,p0.z);return g;};
   for(const sg of[-1,1]){
     // short eyestalk + glossy cornea sphere
     const st=new THREE.CylinderGeometry(0.026,0.038,0.13,5);st.rotateX(sg*1.15);st.rotateY(-sg*0.2);st.translate(X0+LEN-0.125,0.255,sg*0.135);push(st,0,()=>[0.96,0]);
