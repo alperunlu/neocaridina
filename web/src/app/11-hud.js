@@ -53,14 +53,14 @@ function renderHUD(){const tk=T();
   const hr=S.t%24,day=hr>=6&&hr<20;
   const rt=SIM.num(SIM.roomTemp(S),0)+'°';const wx=S.ev.out>0?[ic('bolt'),t('hud.wx.out'),'⚡']:S.ev.heat>0?[ic('therm'),t('hud.wx.heat'),rt]:S.ev.cold>0?[ic('therm'),t('hud.wx.cold'),rt]:[ic('therm'),t('hud.wx.room'),rt];
   const st=SIM.repStars(S),rb=Math.round(SIM.repBonus(S)*100);
-  const key=[I18N.lang,dayOf(S.t),hr,wx[1]+wx[2],speed,st,tk.id,tk.name,tk.shrimp.length,S.tanks.length].join('|');
+  const key=[I18N.lang,dayOf(S.t),hr,wx[1]+wx[2],speed,S.speed,st,tk.id,tk.name,tk.shrimp.length,S.tanks.length].join('|');
   if(key!==hudCache){hudCache=key;
     const stEl=$('stars');if(stEl){let sh='';for(let i=0;i<5;i++)sh+=`<svg class="ic ${i<st?'on':'off'}" viewBox="0 0 24 24" aria-hidden="true">${IC.star}</svg>`;
       sh+=`<span class="n">${st}/5</span>`;stEl.innerHTML=sh;stEl.title=t('orders.repInfo',{n:st,p:rb});}
     $('dIcon').innerHTML=ic(day?'sun':'moon',day?'':'color:#6f7fb8');
     $('day').textContent=t('hud.day',{n:dayOf(S.t)});$('dsub').innerHTML=`${season(S.t)} · ${hh(S.t)}<span class="yr"> · ${t('hud.year',{n:yearOf(S.t)})}</span>`;
     $('wx').innerHTML=wx[0]+`<span><span class="w1">${wx[1]} · </span>${wx[2]}</span>`;$('wx').classList.toggle('ev',S.ev.out>0||S.ev.heat>0||S.ev.cold>0);$('wx').title=wx[1]+': '+wx[2];
-    document.querySelectorAll('#speed button').forEach(b=>{const on=+b.dataset.s===speed;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+    document.querySelectorAll('#speed button').forEach(b=>{if(b.dataset.s==='0'){b.classList.toggle('on',speed===0);b.setAttribute('aria-pressed',String(speed===0));b.innerHTML=ic(speed?'pause':'p1');}else{b.querySelector('.lbl').textContent=(S.speed||1)+'\u00d7';b.setAttribute('aria-label',t('hud.speedCycle',{s:S.speed||1}));}});
     $('tankName').textContent=t('hud.tank',{tank:tk.name,vol:tk.vol,n:tk.shrimp.length});
     $('tPrev').style.display=$('tNext').style.display=S.tanks.length>1?'':'none';$('tankPill').classList.toggle('one',S.tanks.length<2);}
   if(key!==hudCacheM){hudCacheM=key;
@@ -75,7 +75,8 @@ function renderHUD(){const tk=T();
     const paused=speed===0;document.querySelectorAll('.pauseChip').forEach(e=>{if(e.hidden===paused)e.hidden=!paused;});}
   const ob=$('obadge');const ready=S.orders.some(o=>haveFor(o)>=o.qty);ob.hidden=!S.orders.length;ob.textContent=S.orders.length;ob.classList.toggle('ok',ready);
   renderDock();}
-$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;if(speed)S.speed=speed;sfx.tap();renderHUD();});
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx.tap();
+  if(b.dataset.s==='0'){speed=speed?0:(S.speed||1);if(speed)S.speed=speed;renderHUD();}else openSpeedMenu(b);});
 function switchTank(d){S.cur=(S.cur+d+S.tanks.length)%S.tanks.length;selId=null;if(ui.pop==='ctx')closePop();ui.group=null;ui.sel.clear();userZoom=false;renderHUD();renderSel();if(ui.modal)renderModal(false);}
 $('tPrev').addEventListener('click',()=>switchTank(-1));$('tNext').addEventListener('click',()=>switchTank(1));
 document.querySelectorAll('.jPrev').forEach(e=>{e.innerHTML=ic('left');e.addEventListener('click',()=>switchTank(-1));});
@@ -83,7 +84,7 @@ document.querySelectorAll('.jNext').forEach(e=>{e.innerHTML=ic('right');e.addEve
 
 $('gearBtn').innerHTML=ic('gear');$('gearBtn').addEventListener('click',()=>{sfx.tap();closePop();openModal('settings');});
 $('spdP').addEventListener('click',()=>{sfx.tap();speed=speed?0:(S.speed||1);if(speed)S.speed=speed;renderHUD();});
-$('spdC').addEventListener('click',()=>{sfx.tap();const seq=[1,4,12];const cur=S.speed||1;S.speed=seq[(seq.indexOf(cur)+1)%3];speed=S.speed;renderHUD();});
+$('spdC').addEventListener('click',()=>{sfx.tap();openSpeedMenu($('spdC'));});
 document.querySelectorAll('.pauseChip').forEach(e=>e.addEventListener('click',()=>{sfx.tap();speed=S.speed||1;S.speed=speed;renderHUD();}));
 // Kamera görünümleri (eskiden dock'taydı): tank hapının yanında küçük bir düğme çifti.
 document.querySelectorAll('.camPill [data-cam]').forEach(b=>{b.innerHTML=ic(b.dataset.cam);b.addEventListener('click',()=>useTool(b.dataset.cam));});

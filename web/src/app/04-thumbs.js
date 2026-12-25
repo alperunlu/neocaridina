@@ -93,6 +93,7 @@ function thumbModel(key){
       if(a==='food')for(let i=0;i<12;i++)put(g,CYL(0.2,0.2,0.8,6),M.pellet,[2.8+(rnd()-0.5)*1.6,0.2,(rnd()-0.5)*1.8],[Math.PI/2,rnd()*3,0]);else put(g,SPH(1.1,16,8),M.powder,[2.9,0,0.3],null,[1,0.35,1]);}
     else if(a==='test'){put(g,CYL(0.9,0.9,4.2,20),TM.plastic,[-1.2,2.1,0]);put(g,CYL(0.98,0.98,0.8,20),TM.red,[-1.2,4.4,0]);
       [TM.yellow,TM.purple,TM.pink].forEach((m,i)=>{const s=new THREE.Group();s.position.set(1+i*0.9,0.05+i*0.02,0.4-i*0.3);s.rotation.set(-Math.PI/2,0,0.3-i*0.25);put(s,BOX(0.55,5,0.05),TM.strip,[0,0,0]);[TM.yellow,TM.purple,TM.green,TM.pink,m].forEach((pm,j)=>put(s,BOX(0.45,0.45,0.08),pm,[0,-1.9+j*0.6,0.01]));g.add(s);});}
+    else if(a==='liquid'){bottle(g,TM.plastic,TM.blue,-1.6,3.4,1.1);bottle(g,TM.plastic,TM.pink,1.6,3.4,1.1);put(g,BOX(3.4,0.12,1.4),TM.strip,[0,0.06,2.0]);}
     else if(a==='remin'){bottle(g,TM.plastic,TM.purple,0,3.6,1.3);put(g,CYL(1.33,1.33,1.4,22),TM.purple,[0,1.8,0]);}
     else if(a==='bact'){bottle(g,TM.amber,TM.green,0,3.6,1.2);put(g,CYL(1.23,1.23,1.4,22),TM.plastic,[0,1.8,0]);}
     else if(a==='leaf'){put(g,LEAF_GEO,M.leaf,[-2.5,0.15,0],[0,0.3,0],[1.1,1,1.1]);put(g,LEAF_GEO,M.leaf,[-1.2,0.5,1.4],[0.15,-0.5,0.1]);}

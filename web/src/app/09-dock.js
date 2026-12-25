@@ -7,7 +7,22 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!
 function renderMenu(){document.querySelectorAll('#menu .ibtn').forEach(b=>{const on=b.dataset.m===ui.modal;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(typeof renderNav==='function')renderNav();}
 
 $('tPrev').innerHTML=ic('left');$('tNext').innerHTML=ic('right');
-function buildSpeed(){$('speed').innerHTML=[[0,'pause','hud.pause'],[1,'p1','hud.speed1'],[4,'p2','hud.speed4'],[12,'p3','hud.speed12']].map(([s,i,k])=>{const l=esc(t(k));return `<button data-s="${s}" aria-label="${l}" aria-pressed="false" title="${l}">${ic(i)}</button>`;}).join('');}
+function buildSpeed(){const l=esc(t('hud.speedCycle',{s:S.speed||1}));$('speed').innerHTML=`<button data-s="0" aria-label="${esc(t('hud.pause'))}" aria-pressed="false" title="${esc(t('hud.pause'))}">${ic('pause')}</button><button class="spdDd" data-s="dd" aria-haspopup="listbox" aria-expanded="false" aria-label="${l}" title="${l}"><span class="lbl">${S.speed||1}×</span></button>`;}
+// Speed dropdown (menu instead of tap-to-cycle so a fast speed can't be hit by accident)
+let spdMenu=null;
+function closeSpeedMenu(){if(!spdMenu)return;spdMenu.remove();spdMenu=null;document.querySelectorAll('[aria-expanded="true"]').forEach(e=>{if(e.closest('#speed,.mSpd'))e.setAttribute('aria-expanded','false');});}
+function openSpeedMenu(anchor){if(spdMenu){closeSpeedMenu();return;}
+  const m=document.createElement('div');m.id='spdMenu';m.setAttribute('role','listbox');m.setAttribute('aria-label',t('hud.speedGroup'));
+  const keys={1:'hud.speed1',3:'hud.speed4',8:'hud.speed12'},cur=S.speed||1;
+  m.innerHTML=SPEEDS.map(s=>`<button type="button" role="option" data-sp="${s}" aria-selected="${s===cur&&speed>0}" class="${s===cur&&speed>0?'on':''}"><b>${s}×</b><span>${esc(t(keys[s]))}</span></button>`).join('');
+  document.body.appendChild(m);spdMenu=m;anchor.setAttribute('aria-expanded','true');
+  const r=anchor.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
+  let x=Math.min(Math.max(8,r.left),innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);
+  m.style.left=x+'px';m.style.top=y+'px';
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;speed=+b.dataset.sp;S.speed=speed;sfx.tap();closeSpeedMenu();renderHUD();});
+  setTimeout(()=>{const f=m.querySelector('.on')||m.querySelector('button');try{f.focus({preventScroll:true});}catch(e){}},0);}
+document.addEventListener('pointerdown',e=>{if(spdMenu&&!e.target.closest('#spdMenu,#speed,.mSpd'))closeSpeedMenu();},true);
+document.addEventListener('keydown',e=>{if(spdMenu&&e.key==='Escape'){e.stopPropagation();closeSpeedMenu();}},true);
 buildSpeed();
 
 /* ================= dock (tools) ================= */
@@ -35,9 +50,10 @@ function buildDock(){$('dock').innerHTML=TOOLS.map(o=>{if(!o)return '<span class
   return `<button class="tool" data-t="${o.id}" title="${esc(o.n)}" aria-pressed="false">${hk>=0?`<span class="k" aria-hidden="true">${(hk+1)%10}</span>`:''}${ic(o.i)}${esc(t('tool.'+o.id))}${o.inv?`<span class="n" data-n="${o.inv}"></span>`:''}</button>`;}).join('');}
 buildDock();
 $('dock').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)useTool(b.dataset.t);});
+function invCount(inv){if(!inv||!S.inv)return 0;return inv==='test'?((S.inv.test|0)+(S.inv.liquid|0)):(S.inv[inv]|0);}
 function renderDock(){document.querySelectorAll('#dock .tool').forEach(b=>{const o=TOOLS.find(x=>x&&x.id===b.dataset.t);const on=b.dataset.t===ui.tool||b.dataset.t===ui.pop;b.classList.toggle('on',on);
     if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on));
-    if(o&&o.inv){const n=S.inv[o.inv]|0;const el=b.querySelector('.n');if(el.textContent!==String(n))el.textContent=n;const em=n<1;b.classList.toggle('empty',em);
+    if(o&&o.inv){const n=invCount(o.inv);const el=b.querySelector('.n');if(el.textContent!==String(n))el.textContent=n;const em=n<1;b.classList.toggle('empty',em);
       const lab=em?t('dock.empty',{tool:o.n}):t('dock.count',{tool:o.n,n});if(b.getAttribute('aria-label')!==lab)b.setAttribute('aria-label',lab);}});
   const o=TOOLS.find(x=>x&&x.id===ui.tool);const h=$('hint');const txt=ui.pop||ui.tool==='look'?'':(o&&o.hint?o.hint():'');h.hidden=!txt;
   if(txt){const html=ic('glass')+`<span>${esc(txt)}</span>`+(ui.tool!=='look'?`<button class="btn amber sm" data-done="1">${esc(t('dock.done'))}</button>`:'');if(h.innerHTML!==html)h.innerHTML=html;}
@@ -58,7 +74,7 @@ function shopFor(inv){closePop();if(ui.tool!=='look'){ui.tool='look';renderDock(
   const i=Object.keys(SIM.CONS||{}).indexOf(inv);
   setTimeout(()=>{const el=document.querySelector(`#mBody [data-a="buyC"][data-k="${inv}"]`);const c=el?el.closest('.card'):i>=0?document.querySelectorAll('#mBody .grid .card')[i]:null;
     if(c){ui.touch=performance.now();c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('flash');}},60);}
-function outOf(inv){return !!inv&&!!S.inv&&(S.inv[inv]|0)<1;}
+function outOf(inv){return !!inv&&invCount(inv)<1;}
 function useTool(id){const tl=TOOLS.find(x=>x&&x.id===id)||XTOOLS[id];if(!tl)return;const tk=T(),A=SIM.act;sfx.tap();
   if(outOf(tl.inv)){shopFor(tl.inv);return;}
   if(tl.mode){ui.tool=id;if(id!=='look'){selId=null;renderSel();}closePop();renderDock();layoutSoon();return;}
@@ -85,7 +101,7 @@ function closePop(){if(!ui.pop)return;ui.pop=null;$('pop').hidden=true;renderDoc
 const MOBQ=matchMedia('(max-width:819px),(max-height:560px)');
 const isMob=()=>MOBQ.matches;
 const CTXI={filter:'rinse',air:'bact',heater:'therm',fan:'therm',light:'sun',thermo:'therm',plants:'leaf',feeder:'food',tank:'drop'};
-function tb(a,label,icon,inv,noCount){const n0=inv?(S.inv[inv]|0):null,n=noCount?null:n0;return `<button class="tb${n0===0?' empty':''}" data-p="${a}"${inv?` data-inv="${inv}"`:''}${n0===0?` aria-label="${esc(t('dock.empty',{tool:plain(label)}))}"`:''}>${ic(icon)}${label}${n!=null?`<span class="n">${n}</span>`:''}</button>`;}
+function tb(a,label,icon,inv,noCount){const n0=inv?invCount(inv):null,n=noCount?null:n0;return `<button class="tb${n0===0?' empty':''}" data-p="${a}"${inv?` data-inv="${inv}"`:''}${n0===0?` aria-label="${esc(t('dock.empty',{tool:plain(label)}))}"`:''}>${ic(icon)}${label}${n!=null?`<span class="n">${n}</span>`:''}</button>`;}
 function stepper(a,val){return `<div class="stepr"><button data-p="${a}" data-d="-1" aria-label="${esc(t('tool.dec'))}">−</button><b style="min-width:58px">${val}</b><button data-p="${a}" data-d="1" aria-label="${esc(t('tool.inc'))}">+</button></div>`;}
 function ctxHTML(k){const tk=T(),thermo=tk.gear.thermo,F=tk.eq.filter&&SIM.FILTERS[tk.eq.filter];
   const head=(h,i)=>`<div class="ctxh">${ic(i)}<h4 style="margin:0">${h}</h4></div>`;const close=`<button class="btn ghost" data-p="x">${t('tool.close')}</button>`;

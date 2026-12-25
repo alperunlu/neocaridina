@@ -60,6 +60,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
     case 'sell':sellShrimp([...ui.sel],tk);ui.sel.clear();return;
     case 'move':res(A.move(S,tk,S.tanks[+d.to],[...ui.sel]));ui.sel.clear();break;
     case 'dna':{const s=tk.shrimp.find(x=>x.id===+d.id);if(s)res(A.dna(S,s));break;}
+    case 'watch':{const id=+d.id;if(tk.shrimp.some(x=>x.id===id)){sfx.tap();camFollow(id);}return;}
     case 'sub':ui.sub.shop=d.v;renderModal(false);return;
     case 'bsub':ui.sub.book=d.v;renderModal(false);return;
     case 'qty':ui.qty[d.i]=clamp((ui.qty[d.i]||5)+(+d.d),1,20);break;

@@ -195,8 +195,15 @@ let decorG=new THREE.Group();tankG.add(decorG);
 const shrimpG=new THREE.Group();scene.add(shrimpG);
 const snailG=new THREE.Group();scene.add(snailG);
 
-const G={W:36,D:25,H:26,ph:0,wTop:24};
+const G={W:36,D:25,H:26,ph:0,wTop:24,bumps:[],hides:[]};
 function groundY(x,z){return 2.2+(-z/G.D+0.5)*2+0.35*Math.sin(x*0.33+G.ph)+0.28*Math.cos(z*0.45+x*0.17);}
+// Walkable surface height: gravel plus dome-shaped bumps for rocks and driftwood, so shrimp climb over decor instead of through it.
+function surfaceY(x,z){let y=groundY(x,z);const bs=G.bumps;
+  for(let i=0;i<bs.length;i++){const b=bs[i],dx=x-b[0],dz=z-b[1],rh=b[3],d2=dx*dx+dz*dz;if(d2<rh*rh){const yy=b[2]+b[4]*Math.sqrt(1-d2/(rh*rh));if(yy>y)y=yy;}}
+  return y;}
+// Hiding spot inside a hollow log/tube: entrance waypoint (outside one end) + resting point (inside).
+function addHide(cx,cz,ux,uz,len){const n=Math.hypot(ux,uz)||1;ux/=n;uz/=n;
+  for(const sg of[1,-1])G.hides.push({e:[cx+ux*sg*(len/2+0.9),cz+uz*sg*(len/2+0.9)],i:[cx+ux*sg*(len/2-1.4),cz+uz*sg*(len/2-1.4)]});}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const HITMAT=new THREE.MeshBasicMaterial({visible:false});HITMAT.keep=true;
 function hitbox(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),HITMAT);m.position.set(x,y,z);decorG.add(m);}
@@ -396,16 +403,18 @@ function chollaLogGeo(r,len,seed){const g=new THREE.CylinderGeometry(r*0.94,r,le
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const d=1+0.08*nz(x*1.8,y*0.8,z*1.8);p.setXYZ(i,x*d+0.14*Math.sin(y*0.5),y,z*d);uv.setXY(i,uv.getX(i)*1.5,uv.getY(i)*1.8);}
   g.computeVertexNormals();return g;}
 function buildDecorItems(tk,W,D,rnd){const dec=tk.decor||{};
-  if(dec.dragon){const gs=[];for(let i=0;i<4;i++){const r=1.2+rnd()*1.6;const x=-W*0.3+i*1.9+(rnd()-0.5),z=D*0.12+(rnd()-0.5)*3;const g=rockGeo(r,rnd);g.scale(1,1.25+rnd()*0.4,0.8);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.45,z);gs.push(g);
+  if(dec.dragon){const gs=[];for(let i=0;i<4;i++){const r=1.2+rnd()*1.6;const x=-W*0.3+i*1.9+(rnd()-0.5),z=D*0.12+(rnd()-0.5)*3;const g=rockGeo(r,rnd);const sy=1.25+rnd()*0.4;g.scale(1,sy,0.8);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.45,z);gs.push(g);G.bumps.push([x,z,groundY(x,z)+r*0.45,r*1.05,r*0.72*sy]);
       G.rocks.push([x,groundY(x,z)+r*0.9,z,r]);for(let j=0;j<4;j++)G.anchors.push([x+(rnd()-0.5)*r,groundY(x,z)+r*1.1,z+(rnd()-0.5)*r*0.6]);}
     const m=new THREE.Mesh(mergeGeos(gs),decMat('dragon'));m.castShadow=m.receiveShadow=true;tankG.add(m);}
   if(dec.tubes){const gs=[];const bx=W*0.28,bz=D*0.2;const spots=[[-1.1,0],[1.1,0],[0,1.8]];
     for(const[ox,oy]of spots){const g=new THREE.CylinderGeometry(0.9,0.9,4.2,14,1,true);g.rotateZ(Math.PI/2);g.rotateY(0.5);g.translate(bx+ox,groundY(bx,bz)+0.85+oy,bz);gs.push(g);}
+    for(const[ox,oy]of spots)if(!oy)addHide(bx+ox,bz,-Math.cos(0.5),Math.sin(0.5),4.2);
     const m=new THREE.Mesh(mergeGeos(gs),decMat('tube'));m.castShadow=m.receiveShadow=true;tankG.add(m);}
   if(dec.cholla){const cx=-W*0.22,cz=D*0.21,gy=groundY(cx,cz);
     const g1=chollaLogGeo(1.05,6.4,19);g1.rotateZ(Math.PI/2-0.08);g1.rotateY(0.38);g1.translate(cx,gy+0.92,cz);
     const g2=chollaLogGeo(0.78,4.1,27);g2.rotateZ(Math.PI/2-0.36);g2.rotateY(-0.55);g2.translate(cx+1.7,gy+1.35,cz-1.1);
     const m=new THREE.Mesh(mergeGeos([g1,g2]),decMat('cholla'));m.castShadow=m.receiveShadow=true;tankG.add(m);
+    {const v=new V3(0,1,0).applyAxisAngle(new V3(0,0,1),Math.PI/2-0.08).applyAxisAngle(new V3(0,1,0),0.38);addHide(cx,cz,v.x,v.z,6.4);}
     for(let j=0;j<4;j++)G.anchors.push([cx+(rnd()-0.5)*3.2,gy+1.4+rnd()*0.4,cz+(rnd()-0.5)*1.4]);}
   if(dec.dish){const dx=W*0.16,dz=D*0.22,gy=groundY(dx,dz);
     const rim=new THREE.CylinderGeometry(2.5,2.05,0.75,24,1,true);rim.translate(dx,gy+0.42,dz);
@@ -432,7 +441,7 @@ function buildTank(tk){
   menMesh=new THREE.Mesh(meniscusGeo(W,D),MK.meniscus);menMesh.renderOrder=4;tankG.add(menMesh);
   const n1=tankG.children.length;
   // substrate: gravel top, strata skirt, instanced pebbles (only once a substrate is laid)
-  G.anchors=[];G.rocks=[];G.tkey=tankKey(tk);
+  G.anchors=[];G.rocks=[];G.bumps=[];G.hides=[];G.tkey=tankKey(tk);
   if(tk.sub){
   const sub=new THREE.Mesh(substrateGeo(W,D,rnd),subMat(tk.sub));sub.receiveShadow=true;sub.castShadow=true;tankG.add(sub);
   const sk=new THREE.Mesh(skirtGeo(W,D),MK.soilSide);sk.castShadow=true;tankG.add(sk);
@@ -447,12 +456,13 @@ function buildTank(tk){
   for(const[bx,bz,len,ang,r]of branches){const x=dx+bx,z=dz+bz;const ca=Math.cos(-ang),sa=Math.sin(-ang);const pts=[];
     for(let k=0;k<=5;k++){const t=k/5-0.5;const px=x+ca*t*len+(rnd()-0.5)*1.2*-sa,pz=z+sa*t*len+(rnd()-0.5)*1.2*ca;pts.push(new V3(px,groundY(px,pz)+r*0.75+(t+0.5)*len*0.28+(rnd()-0.5)*0.5,pz));}
     const cv=new THREE.CatmullRomCurve3(pts);woods.push(taperTube(cv,28,r,8,t=>1.15-0.6*t,0.08));
+    for(let k=0;k<=10;k++){const u=k/10,q=cv.getPointAt(u),rad=r*(1.15-0.6*u);G.bumps.push([q.x,q.z,q.y,rad*1.25,rad*0.95]);}
     const tp=cv.getPointAt(0.55),dir=cv.getTangentAt(0.55);const tw=new THREE.CatmullRomCurve3([tp,tp.clone().add(new V3(-dir.z*2+dir.x,1.6,dir.x*2+dir.z)),tp.clone().add(new V3(-dir.z*3.5+dir.x*2,3.4+rnd(),dir.x*3.5+dir.z*2))]);
     woods.push(taperTube(tw,10,r*0.45,6,t=>1-0.75*t,0.05));
     for(let i=0;i<14;i++){const t=0.05+rnd()*0.9;const q=cv.getPointAt(t);G.anchors.push([q.x+(rnd()-0.5)*1.2,q.y+r*0.6+rnd()*0.4,q.z+(rnd()-0.5)*1.2]);}}
   const wm=new THREE.Mesh(mergeGeos(woods),MK.drift);wm.castShadow=wm.receiveShadow=true;MK.drift.map.repeat.set(3,1);tankG.add(wm);
   const rgs=[];
-  for(let i=0;i<3;i++){const r=1.8+rnd()*1.8;const x=W*(0.12+i*0.13),z=D*(0.08-i*0.12);const g=rockGeo(r,rnd);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.32,z);rgs.push(g);
+  for(let i=0;i<3;i++){const r=1.8+rnd()*1.8;const x=W*(0.12+i*0.13),z=D*(0.08-i*0.12);const g=rockGeo(r,rnd);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.32,z);rgs.push(g);G.bumps.push([x,z,groundY(x,z)+r*0.32,r*1.1,r*0.72]);
     G.rocks.push([x,groundY(x,z)+r*0.6,z,r]);for(let j=0;j<6;j++)G.anchors.push([x+(rnd()-0.5)*r*1.4,groundY(x,z)+r*0.7,z+(rnd()-0.5)*r]);}
   const rm=new THREE.Mesh(mergeGeos(rgs),MK.rock);rm.castShadow=rm.receiveShadow=true;tankG.add(rm);
   buildDecorItems(tk,W,D,rnd);
@@ -747,12 +757,12 @@ function syncShrimp(tk){
   for(const[id]of SH)if(!shrimpIndex.has(id))SH.delete(id);
   for(const s of vis){let b=SH.get(s.id);
     if(!b){let[x,z]=spawnPos();if(s.age<1&&s.pa){const mom=SH.get(s.pa[0]);if(mom){x=mom.x+(Math.random()-0.5)*2;z=mom.z+(Math.random()-0.5)*2;}}
-      b={id:s.id,x,z,y:groundY(x,z),vx:0,vz:0,sp:0,hd:Math.random()*6.28,tx:x,tz:z,mode:'walk',tm:0,sy:0,ph:Math.random()*10,curl:0,act:0,pitch:0,dart:0};
+      b={id:s.id,x,z,y:groundY(x,z),vx:0,vz:0,sp:0,hd:Math.random()*6.28,tx:x,tz:z,mode:'walk',tm:0,sy:0,ph:Math.random()*10,curl:0,act:0,pitch:0,dart:0,q:null,cp:0};
       SH.set(s.id,b);newTarget(b,tk);}
     const m=SIM.morphOf(s),effG=clamp(s.grade*(s.sex==='M'?0.76:1),0,1);
     b.col=shrimpColor(s);b.pat=SIM.isRili(s)?1:(SIM.isStripe&&SIM.isStripe(s))?2:0;
     b.fem=s.sex==='F'?1:0;b.wild=m==='yabani'?1:0;b.gq=Math.round(effG*8);
-    b.sad=!!(s.sad&&!s.ber&&s.sex==='F'&&m!=='beyaz');b.ber=!!s.ber;b.snow=m==='beyaz';b.sz=SIM.sizeOf(s)*1.6*(s.sex==='F'?1.08:0.95);}
+    b.sad=!!(s.sad&&!s.ber&&s.sex==='F'&&m!=='beyaz');b.ber=!!s.ber;b.snow=m==='beyaz';b.sz=SIM.sizeOf(s)*1.3*(s.sex==='F'?1.08:0.95);}
   syncMolts(tk);
 }
 function syncMolts(tk){
@@ -767,26 +777,39 @@ function syncMolts(tk){
 }
 function clearShrimp(){SH.clear();shrimpI.count=eggI.count=moltI.count=0;}
 function newTarget(b,tk){
+  b.q=null;b.cp=0;
   if(tk.food+tk.powder>2&&Math.random()<0.6){b.tx=tk.foodSpot[0]*G.W+(Math.random()-0.5)*3;b.tz=tk.foodSpot[1]*G.D+(Math.random()-0.5)*3;}
-  else{const r=4+Math.random()*8,a=Math.random()*6.28;b.tx=b.x+Math.cos(a)*r;b.tz=b.z+Math.sin(a)*r;}
+  else{const s=shrimpIndex.get(b.id),roll=Math.random(),pl=tk.plants;
+    // hide in logs/tubes (more often when berried or stressed) or graze on mossy decor, else wander
+    const pH=G.hides.length?0.06+(s&&s.ber?0.16:0)+(tk.stress>1.2?0.2:0):0;
+    const pG=(G.anchors.length&&(pl.moss>0.05||pl.buce>0.05||pl.anub>0.05))?0.4:0;
+    if(roll<pH){const h=G.hides[(Math.random()*G.hides.length)|0];b.tx=h.e[0];b.tz=h.e[1];b.q=[[h.i[0],h.i[1],6+Math.random()*14],[h.e[0],h.e[1],0]];}
+    else if(roll<pH+pG){const a=G.anchors[(Math.random()*G.anchors.length)|0];b.tx=a[0]+(Math.random()-0.5)*0.6;b.tz=a[2]+(Math.random()-0.5)*0.6;b.cp=4+Math.random()*7;}
+    else{const r=4+Math.random()*8,a=Math.random()*6.28;b.tx=b.x+Math.cos(a)*r;b.tz=b.z+Math.sin(a)*r;}}
   b.tx=clamp(b.tx,-G.W/2+1.5,G.W/2-1.5);b.tz=clamp(b.tz,-G.D/2+1.5,G.D/2-1.5);
 }
+// Reached a waypoint: pause there if it asks for it, else continue the queue, else graze briefly.
+function arrive(b){const p=b.cp||0;b.cp=0;
+  if(p){b.mode='graze';b.tm=p;return;}
+  if(b.q&&b.q.length){const w=b.q.shift();b.tx=w[0];b.tz=w[1];b.cp=w[2]||0;return;}
+  b.mode='graze';b.tm=1.5+Math.random()*4;}
+function leaveGraze(b,tk){b.mode='walk';if(b.q&&b.q.length){const w=b.q.shift();b.tx=w[0];b.tz=w[1];b.cp=w[2]||0;}else newTarget(b,tk);}
 function angLerp(a,b,t){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t;}
 function angDiff(a,b){return((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;}
 const tmpO=new THREE.Object3D();
 function updateShrimp(dt,tk,time){
   const stressy=tk.stress>1.2,zoomy=(S.t-(tk.zoomT||-999))<2,wTop=G.wTop,ia=shrimpI.geometry.attributes.iAnim.array;let n=0,ne=0;instIds.length=0;
   for(const[,b]of SH){const s=shrimpIndex.get(b.id);if(!s)continue;const z=b.sz;
-    const gY=groundY(b.x,b.z)+0.4*z;b.tm-=dt;
+    const gY=surfaceY(b.x,b.z)+0.4*z;b.tm-=dt;
     const dx=b.tx-b.x,dz=b.tz-b.z,dist=Math.hypot(dx,dz);let want=0,turn=4,actT=0,curlT=0.03,pitchT=0;
-    if(b.mode==='graze'){if(b.tm<=0){b.mode='walk';newTarget(b,tk);}b.y+=(gY-b.y)*Math.min(1,dt*4);actT=0.15;pitchT=-0.12+0.1*Math.sin(time*9+b.ph);}
-    else if(b.mode==='walk'){if(dist<0.4){b.mode='graze';b.tm=1.5+Math.random()*4;}
-      else{want=1.3*z*Math.min(1,dist/1.6);b.hd=angLerp(b.hd,Math.atan2(-dz,dx),Math.min(1,dt*turn));want*=Math.max(0.1,Math.cos(angDiff(b.hd,Math.atan2(-dz,dx))));actT=0.6;}
+    if(b.mode==='graze'){if(b.tm<=0){leaveGraze(b,tk);}b.y+=(gY-b.y)*Math.min(1,dt*4);actT=0.15;pitchT=-0.12+0.1*Math.sin(time*9+b.ph);}
+    else if(b.mode==='walk'){if(dist<0.4){arrive(b);}
+      else{want=0.9*z*Math.min(1,dist/1.6);b.hd=angLerp(b.hd,Math.atan2(-dz,dx),Math.min(1,dt*turn));want*=Math.max(0.1,Math.cos(angDiff(b.hd,Math.atan2(-dz,dx))));actT=0.6;}
       b.y+=(gY-b.y)*Math.min(1,dt*6);
       const maleZoom=zoomy&&s.sex==='M'&&s.age>=SIM.ADULT;
       if(Math.random()<(stressy?0.25:maleZoom?0.35:0.015)*dt){b.mode='swim';b.sy=Math.min(wTop-1,gY+3+Math.random()*(wTop-gY-4));newTarget(b,tk);}
       else if(Math.random()<(stressy?0.08:0.006)*dt){b.mode='dart';b.dart=0.45;b.sp=-11*z;b.curl=1;b.sy=Math.min(wTop-1.5,b.y+1.5+Math.random()*3);}}
-    else if(b.mode==='swim'){if(dist>0.4){want=4.5*z;b.hd=angLerp(b.hd,Math.atan2(-dz,dx),Math.min(1,dt*3));want*=Math.max(0.2,Math.cos(angDiff(b.hd,Math.atan2(-dz,dx))));}
+    else if(b.mode==='swim'){if(dist>0.4){want=3.4*z;b.hd=angLerp(b.hd,Math.atan2(-dz,dx),Math.min(1,dt*3));want*=Math.max(0.2,Math.cos(angDiff(b.hd,Math.atan2(-dz,dx))));}
       b.y+=(b.sy-b.y)*Math.min(1,dt*1.6);actT=1;pitchT=clamp((b.sy-b.y)*0.08,-0.3,0.3);if(dist<0.5&&Math.abs(b.y-b.sy)<0.5)b.mode='fall';}
     else if(b.mode==='dart'){b.dart-=dt;b.y+=(b.sy-b.y)*Math.min(1,dt*3);curlT=0.3;actT=0.4;if(b.dart<=0){b.mode='fall';}}
     else if(b.mode==='fall'){b.y-=1.6*dt;actT=0.25;want=0.3*z;if(b.y<=gY){b.y=gY;b.mode='walk';newTarget(b,tk);}}
@@ -795,7 +818,7 @@ function updateShrimp(dt,tk,time){
     if(Math.abs(b.x)>G.W/2-1.2||Math.abs(b.z)>G.D/2-1.2){b.x=clamp(b.x,-G.W/2+1.2,G.W/2-1.2);b.z=clamp(b.z,-G.D/2+1.2,G.D/2-1.2);if(b.mode==='walk')newTarget(b,tk);}
     if(b.y<gY-0.01&&b.mode!=='fall')b.y=gY;
     b.curl+=(curlT-b.curl)*Math.min(1,dt*(b.curl>curlT?4:8));b.act+=(actT-b.act)*Math.min(1,dt*3);
-    if(b.mode==='walk'||b.mode==='graze'){const fx=Math.cos(b.hd),fz=-Math.sin(b.hd);pitchT+=Math.atan2(groundY(b.x+fx,b.z+fz)-groundY(b.x-fx,b.z-fz),2);}
+    if(b.mode==='walk'||b.mode==='graze'){const fx=Math.cos(b.hd),fz=-Math.sin(b.hd);pitchT+=Math.atan2(surfaceY(b.x+fx,b.z+fz)-surfaceY(b.x-fx,b.z-fz),2);}
     b.pitch+=(pitchT-b.pitch)*Math.min(1,dt*5);
     tmpO.position.set(b.x,b.y,b.z);tmpO.rotation.set(0,b.hd,b.pitch);tmpO.scale.setScalar(z);tmpO.updateMatrix();
     shrimpI.setMatrixAt(n,tmpO.matrix);shrimpI.setColorAt(n,b.col);
@@ -1003,7 +1026,7 @@ function renderLeicaPhoto(){
   try{const a=document.createElement('a');a.href=dataUrl;a.download='neocaridina.png';a.click();}catch(e){}
   showZenShot(dataUrl,caption);
 }
-function camPreset(ph,th){followId=null;if(ROOM.on){ROOM.on=false;ROOM.tgt=null;cam.tgt.set(0,G.H*0.36,0);}camGoal={ph,th};userZoom=false;cam.vth=cam.vph=0;layoutSoon();}
+function camPreset(ph,th){followId=null;if(ROOM.on){ROOM.on=false;ROOM.tgt=null;}cam.tgt.set(0,G.H*0.36,0);camGoal={ph,th};userZoom=false;cam.vth=cam.vph=0;layoutSoon();}
 // Underwater view: shrimp level right outside the glass; tap again to return to default
 function camUnder(){followId=null;const under=userZoom&&Math.abs(cam.ph-1.47)<0.06&&cam.zr<=rMin(cam.th,cam.ph)+1;
   if(under){camPreset(1.12,0.35);return;}if(ROOM.on){ROOM.on=false;ROOM.tgt=null;cam.tgt.set(0,G.H*0.36,0);}camGoal={ph:1.47,th:cam.th};userZoom=true;cam.zr=0;cam.vth=cam.vph=0;layoutSoon();}
@@ -1028,11 +1051,18 @@ function fitAt(a,f,ph,th){
   return Math.max(hi,rMin(th,ph));}
 function placeCam(){const{tgt,r}=cam;const th=cam.th+cam.sth,ph=clamp(cam.ph+cam.sph,0.3,1.55);camera.position.set(tgt.x+r*Math.sin(ph)*Math.sin(th),tgt.y+r*Math.cos(ph),tgt.z+r*Math.sin(ph)*Math.cos(th));camera.lookAt(tgt);}
 const ptrs=new Map();let drag=null,pinch=null;
+// Two-finger drag: truck sideways / crane up and down by moving the orbit target (kept inside the tank). View buttons reset it.
+const panR=new V3(),panU=new V3();
+function panCam(dx,dy){if(!dx&&!dy)return;const k=cam.r*0.768/Math.max(1,innerHeight);
+  panR.setFromMatrixColumn(camera.matrixWorld,0);panU.setFromMatrixColumn(camera.matrixWorld,1);
+  cam.tgt.addScaledVector(panR,-dx*k).addScaledVector(panU,dy*k);
+  cam.tgt.x=clamp(cam.tgt.x,-G.W/2,G.W/2);cam.tgt.z=clamp(cam.tgt.z,-G.D/2,G.D/2);cam.tgt.y=clamp(cam.tgt.y,1,G.H);camGoal=null;userZoom=true;}
 canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cam.idle=0;cam.vth=cam.vph=0;
   if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:0,t:performance.now(),vth:0,vph:0};
-  else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),r:cam.r};drag=null;}});
+  else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),r:cam.r,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};drag=null;}});
 canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cam.idle=0;
-  if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.zr=clamp(pinch.r*pinch.d/Math.max(20,d),followId!=null?6:rMin(cam.th,cam.ph),ROOM.on?760:320);userZoom=true;return;}
+  if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.zr=clamp(pinch.r*pinch.d/Math.max(20,d),followId!=null?6:rMin(cam.th,cam.ph),ROOM.on?760:320);userZoom=true;
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(pinch.mx!=null&&followId==null&&!ROOM.on)panCam(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;return;}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=performance.now(),dtm=Math.max(8,now-drag.t)/1000;drag.x=e.clientX;drag.y=e.clientY;drag.t=now;drag.moved+=Math.abs(dx)+Math.abs(dy);
     if(typeof roomPan==='function'&&roomPan(dx))return;
     const dth=-dx*0.006,dph=-dy*0.005;cam.th+=dth;cam.ph=clamp(cam.ph+dph,0.35,1.52);camGoal=null;

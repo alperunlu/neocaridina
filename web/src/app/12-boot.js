@@ -25,7 +25,7 @@ function checkCovered(){coverDirty=false;const m=$('modal');if(!m||m.hidden){cov
 try{new MutationObserver(()=>{coverDirty=true;}).observe($('modal'),{attributes:true,attributeFilter:['hidden','class','style']});}catch(e){}
 addEventListener('resize',()=>{coverDirty=true;});
 
-// Consecutive same-day death popup warning (game speed stays untouched, e.g. at 12x)
+// Consecutive same-day death popup warning (also drops fast speeds to 1x, see autoSlow)
 function showDeathAlert(a){
   const box=$('deathPop');if(!box||!a)return;
   const tk=S.tanks[a.ti]||T(),cTxt=SIM.causeName(a.why||a.cause||'stress');
@@ -39,9 +39,13 @@ $('deathPop').addEventListener('click',e=>{const b=e.target.closest('[data-dp]')
   const go=b&&b.dataset.dp==='go',ti=ui.deathTi;
   $('deathPop').hidden=true;sfx.tap();
   if(go){if(ti!=null&&S.tanks[ti]){S.cur=ti;switchTank(0);}openModal('tank');}});
-function checkStress(){if(S.deathAlert){const a=S.deathAlert;S.deathAlert=null;ui.deathTi=a.ti;showDeathAlert(a);}}
+// Auto slowdown: a new stress alert or a death warning drops fast speeds back to 1x
+let alertPrev=false;
+function autoSlow(){if(speed<=1)return;speed=1;S.speed=1;acc=0;renderHUD();toast(t('hud.autoSlow'),'warn');}
+function checkStress(){if(S.deathAlert){const a=S.deathAlert;S.deathAlert=null;ui.deathTi=a.ti;autoSlow();showDeathAlert(a);}
+  const al=S.tanks.some(tk=>SIM.stressAlert(tk));if(al&&!alertPrev)autoSlow();alertPrev=al;}
 
-function stepSim(dt){if(speed<=0||titleOn)return;acc+=dt*speed;
+function stepSim(dt){if(speed<=0||titleOn)return;acc+=dt*speed*TIME_SCALE;
   const dl=performance.now()+SIM_BUDGET_MS;while(acc>=1){SIM.stepHour(S);acc-=1;if(performance.now()>dl)break;}
   if(acc>4)acc=4;checkStress();}
 

@@ -50,7 +50,7 @@ function vShop(){
     cards.push(card({img:'sn:ram',title:t('shop.ram'),desc:t('shop.ramDesc'),tags:[t('shop.tag.cleaner'),[t('shop.tag.breeds'),'warn']],foot:`${money(4)}${buyBtn('buySn','data-k="ram"',4)}`}));
     cards.push(card({img:'sn:ner',title:t('shop.ner'),desc:t('shop.nerDesc'),tags:[t('shop.tag.glass'),t('shop.tag.noBreed')],foot:`${money(4)}${buyBtn('buySn','data-k="ner"',4)}`}));
   }else if(sub==='cons'){
-    const ct={food:'daily',powder:'babies',test:'six',remin:'gh',bact:'cycle',leaf:'tannin',med:['killsSnails','bad']};
+    const ct={food:'daily',powder:'babies',test:'six',liquid:'six',remin:'gh',bact:'cycle',leaf:'tannin',med:['killsSnails','bad']};
     for(const k in SIM.CONS){const c=SIM.CONS[k],x=ct[k];cards.push(card({img:'c:'+k,title:`${c.n} (${c.qty} ${c.u})`,desc:null,tags:[t('shop.have',{n:S.inv[k]}),x?(Array.isArray(x)?[t('shop.ct.'+x[0]),x[1]]:t('shop.ct.'+x)):''],foot:`${money(c.price)}${buyBtn('buyC',`data-k="${k}"`,c.price)}`}));}
   }else{
     const mx=SIM.maxTanks(S),full=S.tanks.length>=mx;
@@ -115,7 +115,7 @@ function vShrimp(){
     return `<div class="li tap ${on?'on':''}"><button type="button" data-a="tog" data-id="${s.id}" role="checkbox" aria-checked="${on}" ${baby?`disabled aria-label="${t('shrimp.babyAria')}"`:''} style="${rowBtn}"><span class="chk ${baby?'off':''}" aria-hidden="true">${on?'✓':''}</span>
     <div class="grow"><div class="t">${s.sex==='F'?'♀':'♂'} #${s.id} <span class="muted">F${s.gen} · ${esc(SIM.strainOf(s))}</span> ${s.ber?`<span class="tg warn">🥚 ${t('shrimp.daysShort',{n:Math.max(0,Math.ceil(21-s.bt))})}</span>`:(s.sad&&s.sex==='F'?`<span class="tg">${t('shrimp.saddled')}</span>`:'')} ${s.bought?`<span class="tg">${t('shrimp.store')}</span>`:''} ${s.dna?`<span class="tg ${car?'warn':''}">${s.c.join('/')} ${s.p.join('/')}${car?' · '+t('shrimp.carrier'):''}</span>`:''}</div>
     <div class="d">${t('shrimp.line',{g:fmt.num(s.grade,2),grade:SIM.gradeName(s.grade),n:Math.floor(s.age),hp:fmt.pct(s.health/100)})}</div></div>
-    <b style="white-space:nowrap">${baby?t('shrimp.baby'):fmt.money(p)}</b></button>${s.dna?'':`<button class="btn ghost sm" data-a="dna" data-id="${s.id}" aria-label="${t('shrimp.dnaAria',{id:s.id,price:fmt.money(2)})}">${t('shrimp.dna',{price:fmt.money(2).replace(/[.,]00$/,'')})}</button>`}</div>`}).join('');
+    <b style="white-space:nowrap">${baby?t('shrimp.baby'):fmt.money(p)}</b></button><button type="button" class="btn ghost sm" data-a="watch" data-id="${s.id}" aria-label="${esc(t('shrimp.watchAria',{id:s.id}))}">${ic('look')}</button>${s.dna?'':`<button class="btn ghost sm" data-a="dna" data-id="${s.id}" aria-label="${t('shrimp.dnaAria',{id:s.id,price:fmt.money(2)})}">${t('shrimp.dna',{price:fmt.money(2).replace(/[.,]00$/,'')})}</button>`}</div>`}).join('');
   if(list.length>150)h+=`<p class="muted">${t('shrimp.first150')}</p>`;
   const others=S.tanks.map((x,i)=>[x,i]).filter(([x])=>x!==tk);
   h+=`<div class="selbar"><span class="grow">${t('shrimp.selected',{n:`<b>${ui.sel.size}</b>`})} · ${money(sum)}</span>
@@ -132,7 +132,7 @@ function vTank(){
   if(tk.level<0.05)return setupSteps(tk);
   return `<div class="cols"><div>
    <div class="panel"><h3>${t('tank.strip')}</h3><div class="strip">${['pH','GH','KH','NH3','NO2','NO3'].map(k=>pad(k,ts?ts[k]:null)).join('')}</div>
-    <p class="muted" style="margin:8px 0 0">${ts?t('tank.lastTest',{ago:ago(S.t-ts.t)}):t('tank.noTest')} ${t('tank.strips',{n:S.inv.test})}</p>
+    <p class="muted" style="margin:8px 0 0">${ts?t('tank.lastTest',{ago:ago(S.t-ts.t)}):t('tank.noTest')} ${t('tank.strips',{n:S.inv.test+(S.inv.liquid||0)})}</p>
     <div class="gauges">
      <div class="g"><span>${t('tank.temp')}</span><b class="${tk.gear.thermo?'s'+((tk.T>=20&&tk.T<=26)?0:(tk.T>=18&&tk.T<=28)?1:2):'muted'}">${tk.gear.thermo?fmt.num(tk.T,1)+' °C':nm}</b></div>
      <div class="g"><span>TDS</span><b class="${tk.gear.tdsm?'s'+((tk.TDS>=150&&tk.TDS<=280)?0:(tk.TDS>=100&&tk.TDS<=380)?1:2):'muted'}">${tk.gear.tdsm?fmt.num(tk.TDS)+' ppm':nm}</b></div>
@@ -243,7 +243,7 @@ function modalSig(){const tk=T(),k=ui.modal,day=Math.floor(S.t/24);
     case 'shop':b.push(ui.sub.shop,tk.sub,tk.level>0.05,JSON.stringify(tk.decor||{}),tk.bg,JSON.stringify(S.bgs||{}),tk.shrimp.length>0,JSON.stringify(ui.qty),JSON.stringify(S.inv),tk.eq.filter,tk.eq.light,Object.keys(tk.gear).join(),SIM.cycled(tk),S.tanks.length,S.ro,Math.floor(S.rep||0),JSON.stringify(S.up),S.flags&&S.flags.rescue,Object.values(tk.plants).map(v=>Math.round(v*4)).join());break;
     case 'orders':b.push(ui.ord,day,SIM.repStars(S),S.orders.map(o=>o.id+':'+haveFor(o)).join());break;
     case 'shrimp':{let ber=0,sad=0,dna=0;for(const s of tk.shrimp){ber+=s.ber;sad+=s.sad?1:0;dna+=s.dna?1:0;}b.push(day,tk.shrimp.length,ui.group,ui.flt,[...ui.sel].join(),ber,sad,dna,S.tanks.length);break;}
-    case 'tank':b.push(tk.sub,tk.level>0.05,tk.test&&tk.test.t,S.inv.test,Math.round(tk.T),Math.round(tk.TDS/5),Math.round(tk.level*100),Math.round(tk.flow*10),Math.round((tk.fload||0)*100),leftover(tk).join(),recFood(tk),observations(tk).map(o=>o[1]).join(),
+    case 'tank':b.push(tk.sub,tk.level>0.05,tk.test&&tk.test.t,S.inv.test,S.inv.liquid,Math.round(tk.T),Math.round(tk.TDS/5),Math.round(tk.level*100),Math.round(tk.flow*10),Math.round((tk.fload||0)*100),leftover(tk).join(),recFood(tk),observations(tk).map(o=>o[1]).join(),
       tk.eq.filter,tk.eq.light,Object.keys(tk.gear).join(),tk.eq.set,tk.eq.photo,Object.values(tk.plants).map(v=>Math.round(v*20)).join(),tk.snails.ram,tk.snails.ner,tk.molts?tk.molts.length:0,S.src,S.ro,Math.round(SIM.roomTemp(S)),S.tanks.length);break;
     case 'book':b.push(ui.sub.book,day,S.showYr,(S.cups||[]).length,S.log.length&&S.log[0].id,JSON.stringify(S.stats),Object.keys(S.found).length,Object.keys(S.mastered||{}).length,Object.values(S.best||{}).reduce((a,v)=>a+Math.round(v*20),0),Object.keys(S.ms||{}).length,S.tanks.length,ui.sub.book==='goals'||ui.sub.book==='show'?SIM.nShrimp(S):'');break;
     case 'settings':b.push(soundOn,S.haptics,Date.now()-ui.resetArm<4000);break;

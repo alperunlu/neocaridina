@@ -71,6 +71,7 @@ const CONS={
   food:{price:6,qty:50},
   powder:{price:7,qty:30},
   test:{price:15,qty:20},
+  liquid:{price:60,qty:140},
   remin:{price:10,qty:20},
   bact:{price:8,qty:1},
   leaf:{price:3,qty:5},
@@ -187,7 +188,7 @@ function mk(S,o){
 }
 const FLAGS=()=>({begun:0,tested:0,bought:0,fed:0,rescue:0,firstOrder:0,sub:0,filled:0,reviewed:0});
 function newGame(){
-  const S={v:2,money:120,t:8,nid:1,lid:1,tanks:[],inv:{food:20,powder:0,test:3,remin:0,bact:1,leaf:0,med:0},ro:false,
+  const S={v:2,money:120,t:8,nid:1,lid:1,tanks:[],inv:{food:20,powder:0,test:3,liquid:0,remin:0,bact:1,leaf:0,med:0},ro:false,
     demand:{},orders:[],found:{},bred:{},best:{},mastered:{},cups:[],showYr:0,log:[],stats:{sold:0,earned:0,born:0,died:0,spent:0,orders:0,bestG:0},ev:{out:0,heat:0,cold:0},cur:0,src:'tap',speed:1,rep:0,
     up:{},ms:{},msq:[],flags:FLAGS(),haptics:true,alertT:-999};
   const t=newTank(S,20);S.tanks.push(t);
@@ -200,7 +201,7 @@ function migrate(s){
   if(!s||typeof s!=='object'||!Array.isArray(s.tanks))return s;
   const d=(o,k,v)=>{if(o[k]==null||(typeof v==='number'&&!isFinite(o[k])))o[k]=v;};
   const was=s.v||1;
-  d(s,'money',0);d(s,'t',8);d(s,'nid',1);d(s,'lid',1);d(s,'rep',0);d(s,'cur',0);d(s,'src','tap');d(s,'speed',1);d(s,'ro',false);d(s,'alertT',-999);if(s.ev)s.ev.out=0;
+  d(s,'money',0);d(s,'t',8);d(s,'nid',1);d(s,'lid',1);d(s,'rep',0);d(s,'cur',0);d(s,'src','tap');d(s,'speed',1);if(s.speed===4)s.speed=3;else if(s.speed===12)s.speed=8;d(s,'ro',false);d(s,'alertT',-999);if(s.ev)s.ev.out=0;
   d(s,'inv',{});for(const k in CONS)d(s.inv,k,0);
   d(s,'demand',{});for(const k in MORPH)d(s.demand,k,1);
   d(s,'orders',[]);d(s,'found',{});d(s,'bred',{});d(s,'best',{});d(s,'mastered',{});if(!Array.isArray(s.cups))s.cups=[];d(s,'showYr',0);d(s,'log',[]);d(s,'ev',{});d(s.ev,'out',0);d(s.ev,'heat',0);d(s.ev,'cold',0);
@@ -318,8 +319,8 @@ function tankHour(S,tk,h,room,power){
   if(power&&tk.gear.fan&&tk.T>tk.eq.set+0.4){target=Math.min(target,Math.max(tk.eq.set,target-3.5));tk.cooling=true;}
   tk.T+=(target-tk.T)*0.1*Math.pow(20/tk.vol,0.35);
   // filter
-  if(running)tk.flow=Math.max(0.3,tk.flow-0.0011*(1+Math.min(3,tk.det/(40*sc)))*(SB&&SB.clog||1));
-  if(running&&tk.flow<0.55&&tk.flow+0.0011*(1+Math.min(3,tk.det/(40*sc)))>=0.55)log(S,'log.clog',{tank:tk.name});
+  if(running)tk.flow=Math.max(0.3,tk.flow-0.0005*(1+Math.min(1.5,tk.det/(40*sc)))*(SB&&SB.clog||1));
+  if(running&&tk.flow<0.55&&tk.flow+0.0005*(1+Math.min(1.5,tk.det/(40*sc)))>=0.55)log(S,'log.clog',{tank:tk.name});
   const aer=Math.min(1,(running?F.aer*(0.4+0.6*tk.flow):0)+(power&&tk.gear.air?0.45:0));tk.aer=aer;
   // Filtresiz tankta bakteriler yüzeylerde durgun suda çalışır; takılı ama çalışmayan filtre (elektrik yok) çok zayıf kalır.
   const bioCap=bioCapOf(tk.eq.filter,tk.vol,plantFrac(tk)),proc=running?0.5+0.5*tk.flow:tk.eq.filter?0.3:0.85;
@@ -570,7 +571,7 @@ const A={
     tk.A=Math.min(cap,tk.A+0.1);tk.N=Math.min(cap*2.7,tk.N+0.26);return ok(tt('act.bact'));},
   med(S,tk){if(tk.level<0.05)return er(tt('act.noWater'));if(S.inv.med<1)return er(tt('act.noMed'));S.inv.med--;const had=tk.snails.ram+tk.snails.ner;tk.plan=0;tk.snails.ram=0;tk.snails.ner=0;tk.shock+=0.4;
     return ok(tt(had?'act.medSnails':'act.med'));},
-  test(S,tk){if(tk.level<0.05)return er(tt('act.noWater'));if(S.inv.test<1)return er(tt('act.noTest'));S.inv.test--;if(S.flags)S.flags.tested=1;
+  test(S,tk){if(tk.level<0.05)return er(tt('act.noWater'));if(S.inv.test<1&&!(S.inv.liquid>0))return er(tt('act.noTest'));if(S.inv.liquid>0)S.inv.liquid--;else S.inv.test--;if(S.flags)S.flags.tested=1;
     tk.test={pH:tk.pH,GH:tk.GH,KH:tk.KH,NH3:tk.NH3,NO2:tk.NO2,NO3:tk.NO3,t:S.t};return ok(tt('act.test'));},
   temp(S,tk,d){if(!tk.gear.heater&&!tk.gear.fan)return er(tt('act.needTemp'));tk.eq.set=clamp(tk.eq.set+d,18,30);return ok('');},
   photo(S,tk,d){if(!tk.eq.light)return er(tt('act.noLight'));tk.eq.photo=clamp(tk.eq.photo+d,4,12);return ok('');},

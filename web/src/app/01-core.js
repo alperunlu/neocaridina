@@ -41,5 +41,7 @@ function hardReload(){if(NATIVE)nativePost({t:'reload'});else location.reload();
 
 let S=load();const fresh=!S;if(!S)S=SIM.newGame();
 if(!(S.cur>=0&&S.cur<S.tanks.length))S.cur=0;
-let speed=[0,1,4,12].includes(S.speed)?S.speed:1,acc=0;
+const SPEEDS=[1,3,8],TIME_SCALE=0.5; // 1x = 0.5 game hour per second (a day takes 48 s)
+if(S.speed===4)S.speed=3;else if(S.speed===12)S.speed=8;
+let speed=[0,1,3,8].includes(S.speed)?S.speed:1,acc=0;
 const T=()=>S.tanks[S.cur];
