@@ -60,7 +60,7 @@ function frame(now){rafId=requestAnimationFrame(frame);
     if(titleOn&&!(typeof RM!=='undefined'&&RM.matches))cam.th+=dt*0.06;
     updateScene(dt,now/1000);
     renderer.render(scene,camera);renders++;
-    if(!readySent&&fontsOk){readySent=true;window.__ncReady=true;nativePost({t:'ready'});}
+    if(!readySent){readySent=true;window.__ncReady=true;nativePost({t:'ready'});setTimeout(()=>{renderer.shadowMap.needsUpdate=true;},80);}
   }
   audioTick();
   uiT-=dt;if(uiT<=0){uiT=0.5;coverDirty=true;renderHUD();flushLog();if(ui.modal&&performance.now()-ui.touch>1500)renderModal();if(!ui.modal)renderSel();}

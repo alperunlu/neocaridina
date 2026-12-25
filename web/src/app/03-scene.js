@@ -142,7 +142,7 @@ function gravelTex(){if(TEX.gravel)return TEX.gravel;const t=cvsLazy(512,512,'#5
 const SUBTEX={sand:{base:'#bda67c',n:5200,s:[1.4,2.8],pal:[[214,196,160],[196,176,138],[230,216,186],[176,158,124],[204,190,168]],shade:.25,hl:.12},
   aqua:{base:'#140d08',n:2400,s:[3.2,5.2],pal:[[46,32,22],[34,24,17],[58,42,30],[28,20,14],[70,50,34]],shade:.5,hl:.1,round:1}};
 function subTex(kind){if(!SUBTEX[kind])return gravelTex();const key='sub_'+kind;if(TEX[key])return TEX[key];const P=SUBTEX[kind];
-  const t=cvs(512,512,(x,w,h)=>{const r=rng(kind.length*13+3);x.fillStyle=P.base;x.fillRect(0,0,w,h);
+  const t=cvsLazy(512,512,P.base,(x,w,h)=>{const r=rng(kind.length*13+3);x.fillStyle=P.base;x.fillRect(0,0,w,h);
     for(let i=0;i<P.n;i++){const px=r()*w,py=r()*h,sz=P.s[0]+r()*(P.s[1]-P.s[0]),c=P.pal[r()*P.pal.length|0],k=0.85+r()*0.25,a=r()*3,e=P.round?1:0.65+r()*0.3;
       for(const ox of[-w,0,w])for(const oy of[-h,0,h]){const X=px+ox,Y=py+oy;if(X<-8||X>w+8||Y<-8||Y>h+8)continue;
         x.fillStyle=`rgba(0,0,0,${P.shade})`;x.beginPath();x.ellipse(X+0.8,Y+1,sz,sz*e,a,0,6.3);x.fill();
@@ -154,9 +154,9 @@ const SUBMAT={};function subMat(kind){const k=SUBTEX[kind]?kind:'gravel';if(k===
 // Background panel textures
 function bgTex(kind){if(!kind||kind==='deep')return panelTex();const key='bg_'+kind;if(TEX[key])return TEX[key];let t;
   if(kind==='black')t=cvs(4,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#16191a');g.addColorStop(1,'#020303');x.fillStyle=g;x.fillRect(0,0,w,h);});
-  else if(kind==='green')t=cvs(512,256,(x,w,h)=>{const r=rng(41);const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3d6b3a');g.addColorStop(0.5,'#1d3d1f');g.addColorStop(1,'#0a1a0c');x.fillStyle=g;x.fillRect(0,0,w,h);
+  else if(kind==='green')t=cvsLazy(512,256,'#1d3d1f',(x,w,h)=>{const r=rng(41);const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3d6b3a');g.addColorStop(0.5,'#1d3d1f');g.addColorStop(1,'#0a1a0c');x.fillStyle=g;x.fillRect(0,0,w,h);
     for(let i=0;i<70;i++){const bx=r()*w,bh=h*(0.35+r()*0.6),bw=4+r()*10;x.fillStyle=`rgba(${20+r()*30|0},${50+r()*50|0},${20+r()*20|0},${0.35+r()*0.4})`;x.beginPath();x.moveTo(bx,h);x.quadraticCurveTo(bx+(r()-0.5)*40,h-bh*0.6,bx+(r()-0.5)*30,h-bh);x.lineTo(bx+bw,h-bh+6);x.quadraticCurveTo(bx+bw+(r()-0.5)*30,h-bh*0.5,bx+bw,h);x.fill();}});
-  else t=cvs(512,256,(x,w,h)=>{const r=rng(77);x.fillStyle='#3a3530';x.fillRect(0,0,w,h);
+  else t=cvsLazy(512,256,'#3a3530',(x,w,h)=>{const r=rng(77);x.fillStyle='#3a3530';x.fillRect(0,0,w,h);
     for(let row=0,y=0;y<h;row++){const rh=26+r()*18;let xx=-(row%2)*30;while(xx<w){const sw=40+r()*50,v=60+r()*50|0;x.fillStyle=`rgb(${v+8},${v},${v-8})`;
       x.beginPath();if(x.roundRect)x.roundRect(xx+2,y+2,sw-4,rh-4,6);else x.rect(xx+2,y+2,sw-4,rh-4);x.fill();x.fillStyle='rgba(255,255,255,.08)';x.fillRect(xx+5,y+4,sw-12,3);xx+=sw;}y+=rh;}
     const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,.15)');g.addColorStop(1,'rgba(0,0,0,.65)');x.fillStyle=g;x.fillRect(0,0,w,h);});
@@ -171,7 +171,7 @@ function mossTex(){if(TEX.moss)return TEX.moss;const t=cvsLazy(256,256,(x,w,h)=>
   const frond=(px,py,ang,len,d)=>{if(d>4||len<3)return;const ex=px+Math.cos(ang)*len,ey=py+Math.sin(ang)*len;const g=110+r()*90|0;x.strokeStyle=`rgb(${g*0.45|0},${g},${g*0.3|0})`;x.lineWidth=Math.max(0.8,3-d*0.6);
     x.beginPath();x.moveTo(px,py);x.lineTo(ex,ey);x.stroke();const n=2+(r()*2|0);for(let k=0;k<n;k++){const tt=0.3+r()*0.7;frond(px+(ex-px)*tt,py+(ey-py)*tt,ang+(r()<0.5?-1:1)*(0.5+r()*0.6),len*0.55,d+1);}};
   for(let i=0;i<46;i++)frond(30+r()*196,250,-Math.PI/2+(r()-0.5)*1.6,50+r()*70,0);});t.encoding=THREE.sRGBEncoding;return TEX.moss=t;}
-function chollaTex(){if(TEX.cholla)return TEX.cholla;const t=cvs(256,128,(x,w,h)=>{const r=rng(53);x.fillStyle='#a67c52';x.fillRect(0,0,w,h);
+function chollaTex(){if(TEX.cholla)return TEX.cholla;const t=cvsLazy(256,128,'#a67c52',(x,w,h)=>{const r=rng(53);x.fillStyle='#a67c52';x.fillRect(0,0,w,h);
   for(let i=0;i<120;i++){const y=r()*h;x.strokeStyle=r()<0.5?'rgba(62,38,18,.38)':'rgba(218,186,142,.26)';x.lineWidth=1+r()*2.2;
     x.beginPath();x.moveTo(0,y);for(let xx=0;xx<=w;xx+=16)x.lineTo(xx,y+Math.sin(xx*0.06+i)*2.4);x.stroke();}
   for(let row=0;row<4;row++)for(let col=0;col<7;col++){const cx=((col+(row%2)*0.5)/7)*w,cy=(row+0.5)/4*h+(r()-0.5)*4;
@@ -195,15 +195,21 @@ let decorG=new THREE.Group();tankG.add(decorG);
 const shrimpG=new THREE.Group();scene.add(shrimpG);
 const snailG=new THREE.Group();scene.add(snailG);
 
-const G={W:36,D:25,H:26,ph:0,wTop:24,bumps:[],hides:[]};
+const G={W:36,D:25,H:26,ph:0,wTop:24,bumps:[],hBumps:[],pBumps:[],hides:[]};
 function groundY(x,z){return 2.2+(-z/G.D+0.5)*2+0.35*Math.sin(x*0.33+G.ph)+0.28*Math.cos(z*0.45+x*0.17);}
-// Walkable surface height: gravel plus dome-shaped bumps for rocks and driftwood, so shrimp climb over decor instead of through it.
-function surfaceY(x,z){let y=groundY(x,z);const bs=G.bumps;
-  for(let i=0;i<bs.length;i++){const b=bs[i],dx=x-b[0],dz=z-b[1],rh=b[3],d2=dx*dx+dz*dz;if(d2<rh*rh){const yy=b[2]+b[4]*Math.sqrt(1-d2/(rh*rh));if(yy>y)y=yy;}}
-  return y;}
+// Walkable surface height: gravel + exact rock/wood domes (+ optional hollow-decor & marimo domes).
+function bumpMax(bs,x,z,y){for(let i=0;i<bs.length;i++){const b=bs[i],dx=x-b[0],dz=z-b[1],rh=b[3],d2=dx*dx+dz*dz;
+  if(d2<rh*rh){const yy=b[2]+b[4]*Math.sqrt(1-d2/(rh*rh));if(yy>y)y=yy;}}return y;}
+function surfaceY(x,z,incH){let y=groundY(x,z);y=bumpMax(G.bumps,x,z,y);y=bumpMax(G.pBumps,x,z,y);
+  if(incH!==false)y=bumpMax(G.hBumps,x,z,y);return y;}
+// Measure transformed rock geometry so the collision dome covers 100% of rock peaks & edges.
+function addRockBump(g,cx,cz){const p=g.attributes.position,gy=groundY(cx,cz);let rh=0,top=gy;
+  for(let i=0;i<p.count;i++){const d=Math.hypot(p.getX(i)-cx,p.getZ(i)-cz),y=p.getY(i);if(d>rh)rh=d;if(y>top)top=y;}
+  if(rh>0.1&&top>gy)G.bumps.push([cx,cz,gy,rh*1.06,(top-gy)*1.04]);}
 // Hiding spot inside a hollow log/tube: entrance waypoint (outside one end) + resting point (inside).
-function addHide(cx,cz,ux,uz,len){const n=Math.hypot(ux,uz)||1;ux/=n;uz/=n;
-  for(const sg of[1,-1])G.hides.push({e:[cx+ux*sg*(len/2+0.9),cz+uz*sg*(len/2+0.9)],i:[cx+ux*sg*(len/2-1.4),cz+uz*sg*(len/2-1.4)]});}
+function addHide(cx,cz,ux,uz,len,rad){const n=Math.hypot(ux,uz)||1;ux/=n;uz/=n;
+  for(const sg of[1,-1])G.hides.push({e:[cx+ux*sg*(len/2+0.9),cz+uz*sg*(len/2+0.9)],i:[cx+ux*sg*(len/2-1.4),cz+uz*sg*(len/2-1.4)]});
+  if(rad)for(let k=-2;k<=2;k++){const px=cx+ux*(k/2)*(len*0.42),pz=cz+uz*(k/2)*(len*0.42);G.hBumps.push([px,pz,groundY(px,pz),rad*1.25,rad*2.05]);}}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const HITMAT=new THREE.MeshBasicMaterial({visible:false});HITMAT.keep=true;
 function hitbox(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),HITMAT);m.position.set(x,y,z);decorG.add(m);}
@@ -403,18 +409,18 @@ function chollaLogGeo(r,len,seed){const g=new THREE.CylinderGeometry(r*0.94,r,le
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const d=1+0.08*nz(x*1.8,y*0.8,z*1.8);p.setXYZ(i,x*d+0.14*Math.sin(y*0.5),y,z*d);uv.setXY(i,uv.getX(i)*1.5,uv.getY(i)*1.8);}
   g.computeVertexNormals();return g;}
 function buildDecorItems(tk,W,D,rnd){const dec=tk.decor||{};
-  if(dec.dragon){const gs=[];for(let i=0;i<4;i++){const r=1.2+rnd()*1.6;const x=-W*0.3+i*1.9+(rnd()-0.5),z=D*0.12+(rnd()-0.5)*3;const g=rockGeo(r,rnd);const sy=1.25+rnd()*0.4;g.scale(1,sy,0.8);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.45,z);gs.push(g);G.bumps.push([x,z,groundY(x,z)+r*0.45,r*1.05,r*0.72*sy]);
+  if(dec.dragon){const gs=[];for(let i=0;i<4;i++){const r=1.2+rnd()*1.6;const x=-W*0.3+i*1.9+(rnd()-0.5),z=D*0.12+(rnd()-0.5)*3;const g=rockGeo(r,rnd);const sy=1.25+rnd()*0.4;g.scale(1,sy,0.8);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.45,z);gs.push(g);addRockBump(g,x,z);
       G.rocks.push([x,groundY(x,z)+r*0.9,z,r]);for(let j=0;j<4;j++)G.anchors.push([x+(rnd()-0.5)*r,groundY(x,z)+r*1.1,z+(rnd()-0.5)*r*0.6]);}
     const m=new THREE.Mesh(mergeGeos(gs),decMat('dragon'));m.castShadow=m.receiveShadow=true;tankG.add(m);}
   if(dec.tubes){const gs=[];const bx=W*0.28,bz=D*0.2;const spots=[[-1.1,0],[1.1,0],[0,1.8]];
     for(const[ox,oy]of spots){const g=new THREE.CylinderGeometry(0.9,0.9,4.2,14,1,true);g.rotateZ(Math.PI/2);g.rotateY(0.5);g.translate(bx+ox,groundY(bx,bz)+0.85+oy,bz);gs.push(g);}
-    for(const[ox,oy]of spots)if(!oy)addHide(bx+ox,bz,-Math.cos(0.5),Math.sin(0.5),4.2);
+    for(const[ox,oy]of spots)if(!oy)addHide(bx+ox,bz,-Math.cos(0.5),Math.sin(0.5),4.2,0.92);
     const m=new THREE.Mesh(mergeGeos(gs),decMat('tube'));m.castShadow=m.receiveShadow=true;tankG.add(m);}
   if(dec.cholla){const cx=-W*0.22,cz=D*0.21,gy=groundY(cx,cz);
     const g1=chollaLogGeo(1.05,6.4,19);g1.rotateZ(Math.PI/2-0.08);g1.rotateY(0.38);g1.translate(cx,gy+0.92,cz);
     const g2=chollaLogGeo(0.78,4.1,27);g2.rotateZ(Math.PI/2-0.36);g2.rotateY(-0.55);g2.translate(cx+1.7,gy+1.35,cz-1.1);
     const m=new THREE.Mesh(mergeGeos([g1,g2]),decMat('cholla'));m.castShadow=m.receiveShadow=true;tankG.add(m);
-    {const v=new V3(0,1,0).applyAxisAngle(new V3(0,0,1),Math.PI/2-0.08).applyAxisAngle(new V3(0,1,0),0.38);addHide(cx,cz,v.x,v.z,6.4);}
+    {const v=new V3(0,1,0).applyAxisAngle(new V3(0,0,1),Math.PI/2-0.08).applyAxisAngle(new V3(0,1,0),0.38);addHide(cx,cz,v.x,v.z,6.4,1.08);}
     for(let j=0;j<4;j++)G.anchors.push([cx+(rnd()-0.5)*3.2,gy+1.4+rnd()*0.4,cz+(rnd()-0.5)*1.4]);}
   if(dec.dish){const dx=W*0.16,dz=D*0.22,gy=groundY(dx,dz);
     const rim=new THREE.CylinderGeometry(2.5,2.05,0.75,24,1,true);rim.translate(dx,gy+0.42,dz);
@@ -441,7 +447,7 @@ function buildTank(tk){
   menMesh=new THREE.Mesh(meniscusGeo(W,D),MK.meniscus);menMesh.renderOrder=4;tankG.add(menMesh);
   const n1=tankG.children.length;
   // substrate: gravel top, strata skirt, instanced pebbles (only once a substrate is laid)
-  G.anchors=[];G.rocks=[];G.bumps=[];G.hides=[];G.tkey=tankKey(tk);
+  G.anchors=[];G.rocks=[];G.bumps=[];G.hBumps=[];G.pBumps=[];G.hides=[];G.tkey=tankKey(tk);
   if(tk.sub){
   const sub=new THREE.Mesh(substrateGeo(W,D,rnd),subMat(tk.sub));sub.receiveShadow=true;sub.castShadow=true;tankG.add(sub);
   const sk=new THREE.Mesh(skirtGeo(W,D),MK.soilSide);sk.castShadow=true;tankG.add(sk);
@@ -462,7 +468,7 @@ function buildTank(tk){
     for(let i=0;i<14;i++){const t=0.05+rnd()*0.9;const q=cv.getPointAt(t);G.anchors.push([q.x+(rnd()-0.5)*1.2,q.y+r*0.6+rnd()*0.4,q.z+(rnd()-0.5)*1.2]);}}
   const wm=new THREE.Mesh(mergeGeos(woods),MK.drift);wm.castShadow=wm.receiveShadow=true;MK.drift.map.repeat.set(3,1);tankG.add(wm);
   const rgs=[];
-  for(let i=0;i<3;i++){const r=1.8+rnd()*1.8;const x=W*(0.12+i*0.13),z=D*(0.08-i*0.12);const g=rockGeo(r,rnd);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.32,z);rgs.push(g);G.bumps.push([x,z,groundY(x,z)+r*0.32,r*1.1,r*0.72]);
+  for(let i=0;i<3;i++){const r=1.8+rnd()*1.8;const x=W*(0.12+i*0.13),z=D*(0.08-i*0.12);const g=rockGeo(r,rnd);g.rotateY(rnd()*3);g.translate(x,groundY(x,z)+r*0.32,z);rgs.push(g);addRockBump(g,x,z);
     G.rocks.push([x,groundY(x,z)+r*0.6,z,r]);for(let j=0;j<6;j++)G.anchors.push([x+(rnd()-0.5)*r*1.4,groundY(x,z)+r*0.7,z+(rnd()-0.5)*r]);}
   const rm=new THREE.Mesh(mergeGeos(rgs),MK.rock);rm.castShadow=rm.receiveShadow=true;tankG.add(rm);
   buildDecorItems(tk,W,D,rnd);
@@ -487,7 +493,7 @@ function buildTank(tk){
   GLASS.uniforms.uLampY.value=H+4;GLASS.uniforms.uHW.value=W/2-1;
   // camera
   if(typeof ROOM!=='undefined'&&ROOM.on){ROOM.on=false;ROOM.tgt=null;}cam.tgt.set(0,H*0.36,0);fitKey='';if(builtFor!==tk.id&&!userZoom)cam.r=fitR();
-  builtFor=tk.id;sig='';renderer.shadowMap.needsUpdate=true;
+  builtFor=tk.id;sig='';if(typeof renders!=='undefined'&&renders>0)renderer.shadowMap.needsUpdate=true;
 }
 
 function tankSig(tk){const p=tk.plants;return[tk.id,tk.eq.filter,tk.eq.light,Object.keys(tk.gear).filter(k=>tk.gear[k]).sort().join(),
@@ -518,12 +524,14 @@ function buildDecor(tk){
       col.setHSL(0.31+rnd()*0.03,0.5,0.2+rnd()*0.07).convertSRGBToLinear();am.setColorAt(n++,col);}
     am.frustumCulled=false;decorG.add(am);}
   // marimo moss balls: plush velvety emerald spheres nestled on the foreground substrate
+  G.pBumps=[];
   const nmr=Math.min(10,Math.ceil((tk.plants.marimo||0)*2.4));
   if(nmr>0&&G.marimoPos&&G.marimoPos.length){const mmr=new THREE.InstancedMesh(MARIMO_GEO,MK.marimo,nmr);
     for(let i=0;i<nmr;i++){const mp=G.marimoPos[i%G.marimoPos.length];const r=mp[2]*(0.85+0.12*Math.min(2,tk.plants.marimo||1));
       const gy=groundY(mp[0],mp[1]);tmp.position.set(mp[0],gy+r*0.66,mp[1]);tmp.rotation.set((rnd()-0.5)*0.3,mp[3],(rnd()-0.5)*0.3);
       tmp.scale.set(r*1.05,r*0.88,r);tmp.updateMatrix();mmr.setMatrixAt(i,tmp.matrix);
       col.setHSL(0.30+rnd()*0.04,0.62,0.16+rnd()*0.07).convertSRGBToLinear();mmr.setColorAt(i,col);
+      G.pBumps.push([mp[0],mp[1],gy,r*1.12,r*1.58]);
       hitbox(r*2.4,r*2,r*2.4,mp[0],gy+r*0.7,mp[1]);}
     mmr.frustumCulled=false;decorG.add(mmr);}
   // bucephalandra: rippled dark emerald/plum clumps on hardscape anchors + tiny white spathe buds
@@ -611,7 +619,7 @@ function buildDecor(tk){
   decorG.traverse(o=>{if(o.isMesh&&o.material&&o.material.visible!==false&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
   for(const o of lampParts)o.castShadow=false;
   refreshHits();
-  sig=tankSig(tk);renderer.shadowMap.needsUpdate=true;
+  sig=tankSig(tk);if(typeof renders!=='undefined'&&renders>0)renderer.shadowMap.needsUpdate=true;
 }
 
 /* ---------- shrimp: one swept body, instanced ---------- */
@@ -783,24 +791,26 @@ function newTarget(b,tk){
     // hide in logs/tubes (more often when berried or stressed) or graze on mossy decor, else wander
     const pH=G.hides.length?0.06+(s&&s.ber?0.16:0)+(tk.stress>1.2?0.2:0):0;
     const pG=(G.anchors.length&&(pl.moss>0.05||pl.buce>0.05||pl.anub>0.05))?0.4:0;
-    if(roll<pH){const h=G.hides[(Math.random()*G.hides.length)|0];b.tx=h.e[0];b.tz=h.e[1];b.q=[[h.i[0],h.i[1],6+Math.random()*14],[h.e[0],h.e[1],0]];}
-    else if(roll<pH+pG){const a=G.anchors[(Math.random()*G.anchors.length)|0];b.tx=a[0]+(Math.random()-0.5)*0.6;b.tz=a[2]+(Math.random()-0.5)*0.6;b.cp=4+Math.random()*7;}
-    else{const r=4+Math.random()*8,a=Math.random()*6.28;b.tx=b.x+Math.cos(a)*r;b.tz=b.z+Math.sin(a)*r;}}
+    if(roll<pH){const h=G.hides[(Math.random()*G.hides.length)|0];b.tx=h.e[0];b.tz=h.e[1];b.q=[[h.i[0],h.i[1],6+Math.random()*14,1],[h.e[0],h.e[1],0,1]];b.hide=0;}
+    else if(roll<pH+pG){const a=G.anchors[(Math.random()*G.anchors.length)|0];b.tx=a[0]+(Math.random()-0.5)*0.6;b.tz=a[2]+(Math.random()-0.5)*0.6;b.cp=4+Math.random()*7;b.hide=0;}
+    else{const r=4+Math.random()*8,a=Math.random()*6.28;b.tx=b.x+Math.cos(a)*r;b.tz=b.z+Math.sin(a)*r;b.hide=0;}}
   b.tx=clamp(b.tx,-G.W/2+1.5,G.W/2-1.5);b.tz=clamp(b.tz,-G.D/2+1.5,G.D/2-1.5);
 }
 // Reached a waypoint: pause there if it asks for it, else continue the queue, else graze briefly.
 function arrive(b){const p=b.cp||0;b.cp=0;
   if(p){b.mode='graze';b.tm=p;return;}
-  if(b.q&&b.q.length){const w=b.q.shift();b.tx=w[0];b.tz=w[1];b.cp=w[2]||0;return;}
-  b.mode='graze';b.tm=1.5+Math.random()*4;}
-function leaveGraze(b,tk){b.mode='walk';if(b.q&&b.q.length){const w=b.q.shift();b.tx=w[0];b.tz=w[1];b.cp=w[2]||0;}else newTarget(b,tk);}
+  if(b.q&&b.q.length){const w=b.q.shift();b.tx=w[0];b.tz=w[1];b.cp=w[2]||0;b.hide=w[3]?1:0;return;}
+  b.hide=0;b.mode='graze';b.tm=1.5+Math.random()*4;}
+function leaveGraze(b,tk){b.mode='walk';if(b.q&&b.q.length){const w=b.q.shift();b.tx=w[0];b.tz=w[1];b.cp=w[2]||0;b.hide=w[3]?1:0;}else{b.hide=0;newTarget(b,tk);}}
 function angLerp(a,b,t){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t;}
 function angDiff(a,b){return((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;}
 const tmpO=new THREE.Object3D();
 function updateShrimp(dt,tk,time){
   const stressy=tk.stress>1.2,zoomy=(S.t-(tk.zoomT||-999))<2,wTop=G.wTop,ia=shrimpI.geometry.attributes.iAnim.array;let n=0,ne=0;instIds.length=0;
-  for(const[,b]of SH){const s=shrimpIndex.get(b.id);if(!s)continue;const z=b.sz;
-    const gY=surfaceY(b.x,b.z)+0.4*z;b.tm-=dt;
+  const shrimpY=(x,z,hd,sz,incH)=>{const fx=Math.cos(hd),fz=-Math.sin(hd),hl=0.85*sz;
+    return Math.max(surfaceY(x,z,incH),surfaceY(x+fx*hl,z+fz*hl,incH),surfaceY(x-fx*hl*0.75,z-fz*hl*0.75,incH))+0.4*sz;};
+  for(const[,b]of SH){const s=shrimpIndex.get(b.id);if(!s)continue;const z=b.sz,incH=!b.hide;
+    const gY=shrimpY(b.x,b.z,b.hd,z,incH);b.tm-=dt;
     const dx=b.tx-b.x,dz=b.tz-b.z,dist=Math.hypot(dx,dz);let want=0,turn=4,actT=0,curlT=0.03,pitchT=0;
     if(b.mode==='graze'){if(b.tm<=0){leaveGraze(b,tk);}b.y+=(gY-b.y)*Math.min(1,dt*4);actT=0.15;pitchT=-0.12+0.1*Math.sin(time*9+b.ph);}
     else if(b.mode==='walk'){if(dist<0.4){arrive(b);}
@@ -816,9 +826,10 @@ function updateShrimp(dt,tk,time){
     if(b.mode==='dart')b.sp*=Math.exp(-dt*5);else b.sp+=clamp(want-b.sp,-5*z*dt,3*z*dt);
     b.x+=Math.cos(b.hd)*b.sp*dt;b.z-=Math.sin(b.hd)*b.sp*dt;
     if(Math.abs(b.x)>G.W/2-1.2||Math.abs(b.z)>G.D/2-1.2){b.x=clamp(b.x,-G.W/2+1.2,G.W/2-1.2);b.z=clamp(b.z,-G.D/2+1.2,G.D/2-1.2);if(b.mode==='walk')newTarget(b,tk);}
-    if(b.y<gY-0.01&&b.mode!=='fall')b.y=gY;
+    const gY2=shrimpY(b.x,b.z,b.hd,z,incH);
+    if(b.y<gY2&&b.mode!=='fall')b.y=gY2;
     b.curl+=(curlT-b.curl)*Math.min(1,dt*(b.curl>curlT?4:8));b.act+=(actT-b.act)*Math.min(1,dt*3);
-    if(b.mode==='walk'||b.mode==='graze'){const fx=Math.cos(b.hd),fz=-Math.sin(b.hd);pitchT+=Math.atan2(surfaceY(b.x+fx,b.z+fz)-surfaceY(b.x-fx,b.z-fz),2);}
+    if(b.mode==='walk'||b.mode==='graze'){const fx=Math.cos(b.hd),fz=-Math.sin(b.hd);pitchT+=Math.atan2(surfaceY(b.x+fx,b.z+fz,incH)-surfaceY(b.x-fx,b.z-fz,incH),2);}
     b.pitch+=(pitchT-b.pitch)*Math.min(1,dt*5);
     tmpO.position.set(b.x,b.y,b.z);tmpO.rotation.set(0,b.hd,b.pitch);tmpO.scale.setScalar(z);tmpO.updateMatrix();
     shrimpI.setMatrixAt(n,tmpO.matrix);shrimpI.setColorAt(n,b.col);

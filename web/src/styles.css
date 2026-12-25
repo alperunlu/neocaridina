@@ -585,7 +585,14 @@ body.zenOn #hud,body.zenOn #hudM,body.zenOn #dockWrap,body.zenOn #selCard{opacit
 #zenBar #zenSnap{background:#e7be5a;color:#141d1b;border-color:#d3a843}
 #zenBar #zenExit{background:rgba(255,248,234,.08);color:#dce6e2;border-color:rgba(255,248,234,.18)}
 #zenBar .btn .ic{width:17px;height:17px}
-@media(max-width:680px){#zenCap .zExif{display:none}#zenCap .zSub{max-width:130px}}
+@media(max-width:680px){
+  #zenBar{flex-wrap:wrap;justify-content:space-between;width:calc(100% - 20px);max-width:420px;padding:9px 11px;gap:7px 8px}
+  #zenCap{flex:1 1 100%;flex-wrap:wrap;gap:4px 8px;padding-bottom:6px;border-bottom:1px solid rgba(255,248,234,.10)}
+  #zenCap .zBrand,#zenCap .zDiv{display:none}
+  #zenCap .zSub{font:700 13.5px/1.25 var(--body);color:#faf6ec;max-width:none;flex:1 1 auto;white-space:normal}
+  #zenCap .zExif{display:inline-flex;align-items:center;font-size:11px;margin-left:auto}
+  #zenBar #zenSnap{flex:1;justify-content:center}
+}
 #zenShot{position:fixed;inset:0;z-index:45;background:rgba(6,11,10,.76);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   display:flex;align-items:center;justify-content:center;padding:20px;animation:zsIn .18s ease-out}
 @keyframes zsIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
