@@ -929,8 +929,28 @@ function camZen(on){const next=on==null?!zenOn:!!on;if(next===zenOn){syncZenUI()
   zenOn=next;if(zenOn){closePop&&closePop();if(ui.modal)closeModal();selId=null;renderSel();}
   else{followId=null;if(!ROOM.on)cam.tgt.set(0,G.H*0.36,0);userZoom=false;layoutSoon();}
   syncZenUI();}
+// Pick the closest unobstructed camera angle around the shrimp (clears rocks/wood in surfaceY and the opaque back panel).
+function followView(fb,r){
+  const tx=fb.x,ty=fb.y+0.35,tz=fb.z,offs=[0,0.55,-0.55,1.1,-1.1,1.65,-1.65,2.2,-2.2,2.75,-2.75,Math.PI];
+  let best={th:cam.th,ph:1.10,sc:1e9};
+  for(const ph of[1.10,0.84]){
+    const sp=Math.sin(ph),cp=Math.cos(ph);
+    for(const o of offs){
+      const th=cam.th+o,dx=sp*Math.sin(th),dz=sp*Math.cos(th);
+      let blk=0;
+      for(let k=1;k<=8;k++){const d=r*(k/9),px=tx+dx*d,py=ty+cp*d,pz=tz+dz*d;
+        const ov=surfaceY(px,pz)+0.35-py;if(ov>0)blk+=ov*4+2;
+        if(pz<-G.D/2-0.05)blk+=6;}
+      const sc=blk+Math.abs(o)*0.12+(ph<1?0.6:0);
+      if(sc<best.sc)best={th,ph,sc};
+      if(blk===0&&ph>1)return{th,ph};
+    }
+  }
+  return{th:best.th,ph:best.ph};
+}
 function camFollow(id){if(ROOM.on){ROOM.on=false;ROOM.tgt=null;}followId=id;zenOn=true;closePop&&closePop();if(ui.modal)closeModal();selId=null;renderSel();
-  userZoom=true;cam.zr=11.5;camGoal={ph:1.28,th:cam.th};cam.vth=cam.vph=0;syncZenUI();}
+  const r=10.5,fb=SH.get(id),vw=fb?followView(fb,r):{th:cam.th,ph:1.10};
+  userZoom=true;cam.zr=r;camGoal={ph:vw.ph,th:vw.th};cam.vth=cam.vph=0;syncZenUI();}
 /* Leica darkroom EXIF frame export (1:1 proportions with mockup) */
 function capturePhoto(){
   if(!zenLogoReady&&!(zenLogo&&zenLogo.complete&&zenLogo.naturalWidth>0)){warmZenLogo(()=>renderLeicaPhoto());return;}
