@@ -627,10 +627,8 @@ body,h1,h2,h3,h4,b{font-variant-numeric:lining-nums}
 #deathPop .dpBtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 
 /* speed dropdown */
-#speed .spdDd{width:auto;min-width:56px;padding:0 10px 0 12px;gap:4px;font:700 14px var(--disp);display:inline-flex;align-items:center;justify-content:center}
-#speed .spdDd::before,.mSpd #spdC::after{content:"\25BE";font-size:11px;opacity:.7}
-#speed .spdDd::before{order:2}
-.mSpd #spdC::after{margin-left:3px}
+#speed .spdDd,.mSpd #spdC{width:auto;min-width:52px;padding:0 10px 0 12px;gap:4px;font:700 14px var(--disp);display:inline-flex;align-items:center;justify-content:center}
+#speed .spdDd::before,.mSpd #spdC::before{content:"\25BE";font-size:11px;opacity:.7;order:2}
 #spdMenu{position:fixed;z-index:60;min-width:170px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:5px;display:flex;flex-direction:column;gap:2px}
 #spdMenu button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left}
 #spdMenu button b{font:700 16px var(--disp);min-width:32px}
