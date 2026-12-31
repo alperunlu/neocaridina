@@ -13,7 +13,8 @@
       "tr": "./locales/tr.json",
       "nl": "./locales/nl.json",
       "de": "./locales/de.json",
-      "ja": "./locales/ja.json"
+      "ja": "./locales/ja.json",
+      "vi": "./locales/vi.json"
     },
     "ios": {
       "bundleIdentifier": "com.alu.neocaridina",
@@ -30,7 +31,8 @@
           "tr",
           "nl",
           "de",
-          "ja"
+          "ja",
+          "vi"
         ],
         "UISupportedInterfaceOrientations": [
           "UIInterfaceOrientationPortrait"

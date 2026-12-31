@@ -20,7 +20,7 @@ let problems = 0;
 const report = (m) => { problems++; console.log(m); };
 const holders = (s) => (typeof s === 'string' ? (s.match(/\{\w+(?::\w+)?\}/g) || []).map((h) => h.replace(/:\w+\}/, '}')).sort().join(',') : '(fn)');
 
-const LS = ['en', 'tr', 'nl', 'de', 'ja'];
+const LS = ['en', 'tr', 'nl', 'de', 'ja', 'vi'];
 const all = new Set(LS.flatMap((l) => Object.keys(D[l] || {})).map((k) => k.replace(/_one$/, '')));
 for (const k of all) {
   for (const l of LS) if (D[l][k] == null) report(`eksik [${l}] ${k}`);

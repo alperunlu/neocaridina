@@ -5,8 +5,8 @@
    - n===1 ise önce 'anahtar_one' aranır (İngilizce/Hollandaca tekil).
    - Eksik anahtar: önce İngilizce, sonra Türkçe, en son anahtarın kendisi. */
 const I18N=(function(){
-  const LANGS=['en','tr','nl','de','ja'],LOCALE={en:'en-IE',tr:'tr-TR',nl:'nl-NL',de:'de-DE',ja:'ja-JP'},NAMES={en:'EN',tr:'TR',nl:'NL',de:'DE',ja:'JA'};
-  const D={en:{},tr:{},nl:{},de:{},ja:{}},KEY='neokarides_lang';
+  const LANGS=['en','tr','nl','de','ja','vi'],LOCALE={en:'en-IE',tr:'tr-TR',nl:'nl-NL',de:'de-DE',ja:'ja-JP',vi:'vi-VN'},NAMES={en:'EN',tr:'TR',nl:'NL',de:'DE',ja:'JA',vi:'VI'};
+  const D={en:{},tr:{},nl:{},de:{},ja:{},vi:{}},KEY='neokarides_lang';
   const pick=l=>{l=String(l||'').toLowerCase().slice(0,2);return LANGS.includes(l)?l:null;};
   let lang=null;
   try{lang=pick(localStorage.getItem(KEY));}catch(e){}
